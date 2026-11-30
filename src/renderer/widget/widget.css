@@ -13,6 +13,8 @@ html, body {
   padding: 4px 12px 16px;
 }
 .app.left { align-items: flex-start; }
+/* Near the bottom of the screen the detail panel opens above the widget. */
+.app.up { flex-direction: column-reverse; }
 
 .surface {
   background: var(--bg);
