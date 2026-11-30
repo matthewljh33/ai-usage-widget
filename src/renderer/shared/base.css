@@ -1,0 +1,42 @@
+@font-face {
+  font-family: 'Geist';
+  src: url('../../../assets/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../../assets/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+}
+
+:root {
+  --bg: #0E0E0F;
+  --bg-2: #161617;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.06);
+  --off: rgba(255, 255, 255, 0.12);
+  --text: #F2F2F2;
+  --muted: #8E8E93;
+  --soft: #B5B5BA;
+  --warn: #FFB547;
+  --danger: #FF5A5F;
+  --sans: 'Geist', 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --mono: 'Geist Mono', 'Cascadia Mono', Consolas, 'Malgun Gothic', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }

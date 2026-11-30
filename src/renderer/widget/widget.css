@@ -1,0 +1,164 @@
+html, body {
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Room around the widget for its shadow. The window is sized to #app. */
+.app {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 16px;
+}
+.app.left { align-items: flex-start; }
+
+.surface {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.drag { -webkit-app-region: drag; cursor: grab; }
+.nodrag { -webkit-app-region: no-drag; }
+
+.grip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 4px;
+  opacity: 0.35;
+}
+.grip span { width: 12px; height: 2px; border-radius: 1px; background: var(--text); }
+.grip:hover { opacity: 0.7; }
+
+/* ---------- bar ---------- */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border-radius: 12px;
+}
+.bar-hit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.item { display: flex; align-items: center; gap: 8px; }
+.item.stale { opacity: 0.5; }
+.meters { display: flex; flex-direction: column; gap: 4px; }
+.ticks { display: flex; gap: 2px; }
+.ticks i { display: block; width: 5px; height: 6px; border-radius: 1px; }
+.line { display: block; height: 2px; border-radius: 1px; background: var(--off); overflow: hidden; }
+.line > i { display: block; height: 100%; }
+.pct { font-family: var(--mono); font-size: 12px; font-weight: 500; min-width: 28px; }
+.age { font-family: var(--mono); font-size: 11px; color: var(--muted); border-left: 1px solid rgba(255, 255, 255, 0.1); padding-left: 12px; }
+.chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 181, 71, 0.5);
+  color: var(--warn);
+  background: none;
+  cursor: pointer;
+}
+.chip.err { border-color: rgba(255, 90, 95, 0.5); color: #FF7B7F; }
+.add {
+  font-size: 12px;
+  color: var(--soft);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ---------- detail panel ---------- */
+.panel {
+  width: 460px;
+  padding: 6px 16px 12px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line-2);
+}
+.row.stale { opacity: 0.55; }
+.row.msgrow { grid-template-columns: minmax(0, 1fr) auto; }
+.row.msgrow .msg { font-weight: 400; margin-left: 6px; }
+.who { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; min-width: 0; }
+.who span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.big { font-size: 36px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+.big small { font-size: 16px; color: var(--muted); }
+.sub { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meterbox { display: flex; flex-direction: column; gap: 10px; }
+.meterhead { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.wide { display: flex; gap: 3px; }
+.wide i { display: block; flex: 1 1 0; height: 8px; border-radius: 2px; }
+.thick { height: 3px; border-radius: 2px; }
+.extra { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.foot .actions { display: flex; gap: 12px; }
+.link { background: none; border: 0; padding: 0; color: var(--soft); cursor: pointer; font-family: var(--sans); font-size: 12px; }
+.link:hover, .add:hover { color: var(--text); }
+.msg { font-size: 12px; color: var(--soft); }
+
+/* ---------- icons ---------- */
+.pill { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 14px; }
+.tile { position: relative; width: 32px; height: 32px; }
+.tile svg.frame { position: absolute; inset: 0; }
+.tile .logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+/* ---------- numbers ---------- */
+.numbers { display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 12px 0 4px; border-radius: 10px; font-family: var(--mono); font-size: 11px; }
+.numbers .n { display: flex; align-items: center; gap: 5px; }
+
+/* ---------- compact ---------- */
+.compact { width: 320px; padding: 12px 16px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 14px; }
+.head { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.crow { display: flex; flex-direction: column; gap: 6px; }
+.crow.stale { opacity: 0.55; }
+.crow .top { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.crow .top .nums { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.crow .wide i { height: 6px; border-radius: 1px; }
+.crow .wide { gap: 2px; }
+
+/* ---------- card ---------- */
+.cards { display: grid; gap: 14px; }
+.card { position: relative; width: 200px; height: 200px; }
+.card.stale { opacity: 0.55; }
+.card svg.frame { position: absolute; inset: 0; }
+.card .in { position: absolute; inset: 0; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.card .big { font-size: 52px; letter-spacing: -0.03em; margin-top: 10px; }
+.card .big small { font-size: 20px; }
+.card .wide { margin-top: auto; }
+.cardbar { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 6px 10px; border-radius: 12px; }
+
+/* ---------- vertical ---------- */
+.dock { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 64px; padding: 6px 0 14px; border-radius: 16px; }
+.dcol { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; }
+.vt { display: flex; gap: 4px; }
+.vt span { display: flex; flex-direction: column-reverse; gap: 2px; }
+.vt i { display: block; width: 8px; height: 4px; border-radius: 1px; }
+.dock .grip { flex-direction: row; padding: 4px 8px; }
+.dock .grip span { width: 2px; height: 12px; }

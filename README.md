@@ -1,16 +1,67 @@
 # AI Usage Widget
 
-구독 중인 AI(Claude, ChatGPT 등)의 5시간/주간 사용 한도를 데스크톱 상단에 작게 보여주는 Windows 위젯입니다.
+구독 중인 AI(Claude, ChatGPT 등)의 **5시간 한도와 주간 한도**를 화면 맨 위에 작게 보여주는 Windows 위젯입니다. 같은 서비스의 계정을 여러 개 동시에 볼 수 있습니다.
 
-## 목표
-- 여러 계정 동시 지원, AI 추가가 쉬운 공급자(provider) 구조
-- 화면 상단 최소 영역, 드래그 이동과 상단 스냅
-- 다양한 크기와 레이아웃, AI 로고, 프로그래스바와 그래프
+## 기능
 
-## 진행 상황
-1. 사용량 데이터 수집 방법 확인: [docs/01-data-sources.md](docs/01-data-sources.md)
-2. 디자인 시안
-3. Windows 앱 구현 (Electron)
-4. 설치 파일과 실사용 테스트
+- **상단 바 (기본)**: 화면 맨 위 36px만 씁니다. 칸 10개가 5시간 한도(칸당 10%), 아래 가는 선이 주간 한도입니다. 누르면 계정별 상세(초기화 시각, Sonnet 주간 한도 등)가 펼쳐집니다.
+- **레이아웃 6종**: 상단 바, 아이콘만, 숫자 한 줄, 소형, 카드형(테두리가 주간 게이지), 세로 도킹
+- **크기 3종**: 작게, 보통, 크게
+- **이동**: 왼쪽 손잡이를 끌어 옮기고, 화면 맨 위나 가운데에 가까이 가면 붙습니다. 위치는 저장됩니다.
+- **여러 계정**: 웹 로그인 계정은 계정마다 따로 로그인 상태를 보관합니다.
+- **자동 갱신과 알림**: 1~30분 주기로 갱신하고, 한도가 기준(기본 80%, 95%)을 넘으면 Windows 알림을 띄웁니다.
+- **트레이 아이콘**, Windows 시작 시 자동 실행, 항상 위에 표시
 
-macOS는 추후 지원 예정입니다.
+색은 평소 흰색이고, 사용률 70% 이상이면 주황, 90% 이상이면 빨강으로 바뀝니다.
+
+## 지원하는 계정
+
+| 서비스 | 방식 | 보여주는 한도 |
+|---|---|---|
+| Claude (웹 로그인) | 앱 안 로그인 창에서 claude.ai 로그인 | 5시간, 주간, 주간(Sonnet/Opus) |
+| ChatGPT (웹 로그인) | 앱 안 로그인 창에서 chatgpt.com 로그인 | Codex 5시간, Codex 주간 |
+| Claude (Claude Code) | 이 PC의 Claude Code 로그인을 그대로 사용 | 5시간, 주간 |
+| ChatGPT (Codex CLI) | 이 PC의 Codex CLI 로그인을 그대로 사용 | 5시간, 주간 |
+
+ChatGPT의 5시간/주간 한도는 **Codex 사용량 기준**입니다. 일반 채팅의 메시지 한도는 서버가 수치로 주지 않아 표시할 수 없습니다.
+
+사용량은 각 서비스 웹사이트가 쓰는 **비공식 경로**로 읽습니다([조사 보고서](docs/01-data-sources.md)). 서비스가 바뀌면 해당 계정에 "오류"가 표시되고, 마지막 값은 흐리게 남습니다. 로그인 정보는 이 PC의 앱 데이터 폴더에만 저장되고 다른 곳으로 보내지 않습니다.
+
+## 설치
+
+GitHub Actions의 **Build** 실행 결과에서 `AI-Usage-Widget-Setup` 파일을 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
+
+## 개발
+
+```bash
+npm install
+npm start          # 위젯 실행
+npm test           # 응답 해석과 설정 저장 테스트
+npm run dist       # Windows 설치 파일 (Windows에서 실행)
+```
+
+### 구조
+
+```
+src/main/main.js              창, 트레이, 로그인 창, IPC
+src/main/usage.js             갱신 주기, 실패 시 간격 늘리기, 알림 판단
+src/main/store.js             설정 파일 (%APPDATA%/AI Usage Widget/settings.json)
+src/main/providers/           서비스별 사용량 가져오기
+  normalize.js                서비스 응답 → 공통 형태 { fiveHour, weekly, extras, plan }
+src/renderer/widget/          위젯 화면 (레이아웃 6종)
+src/renderer/settings/        설정 창
+```
+
+### 새 AI 추가하기
+
+1. `src/main/providers/`에 `claude-web.js`와 같은 모양의 모듈을 만듭니다. `fetchUsage()`가 `{ usage: { fiveHour, weekly, extras, plan }, meta }`를 돌려주면 됩니다.
+2. `src/main/providers/index.js`의 목록에 추가합니다.
+3. 로고를 `assets/logos/`와 `src/renderer/shared/logos.js`에 넣습니다.
+
+## 크레딧
+
+- Claude 로고: [Simple Icons](https://simpleicons.org) (CC0)
+- OpenAI 로고: [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT)
+- 글꼴: [Geist, Geist Mono](https://vercel.com/font) (SIL OFL 1.1, `assets/fonts/Geist-OFL.txt`)
+
+로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. macOS는 추후 지원 예정입니다.
