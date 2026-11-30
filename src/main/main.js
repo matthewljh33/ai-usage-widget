@@ -433,8 +433,8 @@ function notify({ account, windowLabel, usedPercent, resetsAt, level }) {
   const p = getProvider(account.provider);
   const name = `${p ? p.name : account.provider}${account.label ? ' ' + account.label : ''}`;
   new Notification({
-    title: `${name}: ${windowLabel} 한도 ${level}% 넘음`,
-    body: `지금 ${Math.round(usedPercent)}% 사용했습니다.${resetsAt ? ' 초기화 ' + formatReset(resetsAt) : ''}`,
+    title: `${name}: ${windowLabel} 남은 한도 ${100 - level}% 이하`,
+    body: `지금 ${Math.max(0, Math.round(100 - usedPercent))}% 남았습니다.${resetsAt ? ' 초기화 ' + formatReset(resetsAt) : ''}`,
     icon: path.join(ASSETS, 'icon.png'),
     silent: false
   }).show();

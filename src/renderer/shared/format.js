@@ -2,22 +2,23 @@
 
 (function (root) {
   const OFF = 'rgba(255,255,255,0.12)';
-  const WARN = 70;
-  const DANGER = 90;
+  // Figures are remaining % (100 = untouched). Amber at 30% left, red at 10% left.
+  const WARN = 30;
+  const DANGER = 10;
 
   function fillColor(p) {
-    if (p >= DANGER) return '#FF5A5F';
-    if (p >= WARN) return '#FFB547';
+    if (p <= DANGER) return '#FF5A5F';
+    if (p <= WARN) return '#FFB547';
     return '#F2F2F2';
   }
 
   function textColor(p) {
-    if (p >= DANGER) return '#FF7B7F';
-    if (p >= WARN) return '#FFB547';
+    if (p <= DANGER) return '#FF7B7F';
+    if (p <= WARN) return '#FFB547';
     return '#F2F2F2';
   }
 
-  /** n segments; a segment lights when the usage reaches its middle. */
+  /** n segments; a segment stays lit while the remaining amount covers its middle. */
   function ticks(p, n) {
     const out = [];
     for (let i = 0; i < n; i++) out.push((i + 0.5) * (100 / n) <= p ? fillColor(p) : OFF);

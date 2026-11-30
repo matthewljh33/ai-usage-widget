@@ -11,7 +11,8 @@ const DEFAULTS = {
     size: 'm',
     position: null,
     expanded: false,
-    alwaysOnTop: true
+    alwaysOnTop: true,
+    motion: true
   },
   refreshMinutes: 5,
   alerts: { enabled: true, thresholds: [80, 95] },
@@ -45,6 +46,7 @@ function sanitize(s) {
   const out = deepMerge(DEFAULTS, s);
   if (!LAYOUTS.includes(out.ui.layout)) out.ui.layout = DEFAULTS.ui.layout;
   if (!SIZES.includes(out.ui.size)) out.ui.size = DEFAULTS.ui.size;
+  out.ui.motion = out.ui.motion !== false;
   if (!REFRESH_CHOICES.includes(Number(out.refreshMinutes))) out.refreshMinutes = DEFAULTS.refreshMinutes;
   out.refreshMinutes = Number(out.refreshMinutes);
   if (!Array.isArray(out.accounts)) out.accounts = [];

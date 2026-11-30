@@ -170,3 +170,30 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 .vt span { display: flex; flex-direction: column-reverse; gap: 2px; }
 .vt i { display: block; width: 8px; height: 4px; border-radius: 1px; }
 
+
+/* ---------- grinding motion ---------- */
+#fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+.dust {
+  position: absolute;
+  border-radius: 0.5px;
+  animation-name: dust;
+  animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+  animation-fill-mode: both;
+}
+@keyframes dust {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  30% { transform: translate(calc(var(--dx) * 0.4), var(--up)) rotate(calc(var(--r) * 0.4)); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.4); opacity: 0; }
+}
+.crumble { animation: crumble 420ms cubic-bezier(.5, 0, .9, .4) both; }
+@keyframes crumble {
+  0% { transform: none; opacity: 1; filter: brightness(1.6); }
+  35% { transform: translateY(-1px) scale(1.05); opacity: 1; }
+  100% { transform: translateY(3px) scale(0.3) rotate(18deg); opacity: 0; }
+}
+.line { position: relative; }
+.line > b.ghost { position: absolute; top: 0; bottom: 0; display: block; transform-origin: left center; animation: grind 720ms cubic-bezier(.45, 0, .8, .4) both; }
+@keyframes grind {
+  0% { transform: scaleX(1); filter: brightness(1.5); }
+  100% { transform: scaleX(0); filter: brightness(1); }
+}
