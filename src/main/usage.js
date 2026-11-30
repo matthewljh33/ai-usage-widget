@@ -5,6 +5,9 @@ const { getProvider } = require('./providers');
 const { AuthError } = require('./providers/http');
 
 const MAX_BACKOFF_MINUTES = 30;
+// Always live: the services do not push updates, so poll every minute. Faster polling of
+// these unofficial endpoints risks the account being flagged as automated.
+const LIVE_MINUTES = 1;
 
 /**
  * Keeps the latest usage of every account and refreshes it on a timer.
@@ -79,16 +82,24 @@ class UsageManager extends EventEmitter {
 
   /** Back off when every account keeps failing, so an outage does not hammer the services. */
   _nextDelayMs() {
-    const base = this.getSettings().refreshMinutes;
+    const base = LIVE_MINUTES;
     const fails = [...this.state.values()].map((s) => s.failures || 0);
     const allFailing = fails.length > 0 && fails.every((f) => f > 0);
     const minutes = allFailing ? Math.min(base * 2 ** Math.min(Math.min(...fails), 4), MAX_BACKOFF_MINUTES) : base;
     return minutes * 60 * 1000;
   }
 
+  /** Refresh now unless the last refresh was very recent (e.g. when the detail panel opens). */
+  refreshIfStale(minAgeMs = 15000) {
+    if (Date.now() - (this.lastRefreshAt || 0) < minAgeMs) return;
+    this.start();
+  }
+
   start() {
     this.stop();
+    this.lastRefreshAt = Date.now();
     const tick = async () => {
+      this.lastRefreshAt = Date.now();
       await this.refreshAll();
       this.timer = setTimeout(tick, this._nextDelayMs());
     };

@@ -222,8 +222,6 @@ function toggleWidget() {
 function widgetMenu() {
   const s = store.get();
   return Menu.buildFromTemplate([
-    { label: '지금 새로고침', click: () => usage.refreshAll() },
-    { type: 'separator' },
     {
       label: '레이아웃',
       submenu: LAYOUTS.map((id) => ({ label: LAYOUT_LABELS[id], type: 'radio', checked: s.ui.layout === id, click: () => updateSettings({ ui: { layout: id } }) }))
@@ -327,7 +325,6 @@ function updateSettings(patch) {
       applyWidgetBounds();
     }
   }
-  if (before.refreshMinutes !== after.refreshMinutes) usage.start();
   if (before.launchAtLogin !== after.launchAtLogin) applyLoginItem(after.launchAtLogin);
   broadcast();
   return publicState();
@@ -407,7 +404,6 @@ function createTray() {
   tray.on('click', toggleWidget);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '위젯 보이기/숨기기', click: toggleWidget },
-    { label: '지금 새로고침', click: () => usage.refreshAll() },
     { label: '설정…', click: openSettings },
     { type: 'separator' },
     { label: '종료', click: quit }
@@ -437,8 +433,8 @@ function notify({ account, windowLabel, usedPercent, resetsAt, level }) {
   const p = getProvider(account.provider);
   const name = `${p ? p.name : account.provider}${account.label ? ' ' + account.label : ''}`;
   new Notification({
-    title: `${name}: ${windowLabel} 한도 ${level}% 넘음`,
-    body: `지금 ${Math.round(usedPercent)}% 사용했습니다.${resetsAt ? ' 초기화 ' + formatReset(resetsAt) : ''}`,
+    title: `${name}: ${windowLabel} 남은 한도 ${100 - level}% 이하`,
+    body: `지금 ${Math.max(0, Math.round(100 - usedPercent))}% 남았습니다.${resetsAt ? ' 초기화 ' + formatReset(resetsAt) : ''}`,
     icon: path.join(ASSETS, 'icon.png'),
     silent: false
   }).show();
@@ -476,6 +472,7 @@ function registerIpc() {
   });
   ipcMain.on('ui:expanded', (_e, expanded) => {
     store.update({ ui: { expanded: Boolean(expanded) } });
+    if (expanded) usage.refreshIfStale();
   });
 }
 

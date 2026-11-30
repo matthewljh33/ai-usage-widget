@@ -11,7 +11,6 @@
 <main class="wrap">
   <header class="top">
     <h1><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>설정</h1>
-    <button type="button" class="btn ghost" id="refresh">지금 새로고침</button>
   </header>
 
   <section>
@@ -45,22 +44,19 @@
       </fieldset>
     </div>
     <label class="check"><input type="checkbox" id="ontop"> 항상 다른 창 위에 표시</label>
+    <label class="check"><input type="checkbox" id="motion"> 움직임 효과 (토큰이 줄 때 게이지가 갈리는 모션)</label>
     <p class="hint">위젯 왼쪽 손잡이를 끌어 옮길 수 있고, 화면 맨 위에 가까이 가면 붙습니다. 위젯을 오른쪽 클릭하면 레이아웃과 크기를 바로 바꿀 수 있습니다.</p>
   </section>
 
   <section>
-    <h2>갱신과 알림</h2>
+    <h2>알림</h2>
     <div class="grid">
       <label class="field">
-        <span>갱신 주기</span>
-        <select id="refresh-min"></select>
-      </label>
-      <label class="field">
-        <span>알림 기준 (%)</span>
-        <input id="thresholds" placeholder="80, 95">
+        <span>알림 기준 (남은 %)</span>
+        <input id="thresholds" placeholder="20, 5">
       </label>
     </div>
-    <label class="check"><input type="checkbox" id="alerts"> 한도가 기준을 넘으면 Windows 알림</label>
+    <label class="check"><input type="checkbox" id="alerts"> 남은 한도가 기준 아래로 내려가면 Windows 알림</label>
   </section>
 
   <section>
