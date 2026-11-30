@@ -3,7 +3,7 @@
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, session, nativeImage, Notification, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, session, nativeImage, Notification, shell, dialog, clipboard } = require('electron');
 const { Store, LAYOUTS, SIZES, REFRESH_CHOICES } = require('./store');
 const { UsageManager } = require('./usage');
 const { getProvider, describeProviders } = require('./providers');
@@ -336,7 +336,12 @@ function openLogin(accountId) {
   const account = store.get().accounts.find((a) => a.id === accountId);
   if (!account) throw new Error('계정을 찾지 못했습니다');
   const provider = getProvider(account.provider);
-  if (!provider || provider.kind !== 'web') return;
+  if (!provider) throw new Error('알 수 없는 서비스');
+  if (provider.kind !== 'web') {
+    // CLI accounts have no login window; say how to sign in instead of doing nothing.
+    showCliLoginGuide(account, provider);
+    return;
+  }
   const existing = loginWindows.get(accountId);
   if (existing && !existing.isDestroyed()) {
     bringLoginToFront(existing);
@@ -414,6 +419,31 @@ function openLogin(accountId) {
   });
 }
 
+async function showCliLoginGuide(account, provider) {
+  const guide = provider.loginGuide || { title: `${provider.name} 로그인`, steps: [provider.description] };
+  log.info('login: cli guide', provider.id);
+  const parent = settingsWin && !settingsWin.isDestroyed() && settingsWin.isVisible() ? settingsWin : null;
+  const buttons = ['다시 불러오기', '명령어 복사', '닫기'];
+  const opts = {
+    type: 'info',
+    title: `${APP_NAME} · ${provider.name} 로그인`,
+    message: guide.title,
+    detail: guide.steps.join('\n'),
+    buttons,
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true
+  };
+  const { response } = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts);
+  if (response === 1 && guide.command) {
+    clipboard.writeText(guide.command);
+  }
+  if (response !== 2) {
+    const acc = store.get().accounts.find((a) => a.id === account.id);
+    if (acc) usage.refreshAccount(acc);
+  }
+}
+
 function openLogFolder() {
   const dir = log.dir();
   if (dir) shell.openPath(dir);
@@ -457,7 +487,11 @@ function addAccount({ provider, label }) {
       throw new Error('로그인 창을 열지 못했습니다: ' + (err.message || err));
     }
   } else {
-    usage.refreshAccount(account);
+    // If the CLI is not signed in (or its login expired), explain right away.
+    Promise.resolve(usage.refreshAccount(account)).then(() => {
+      const st = usage.snapshot()[account.id];
+      if (st && st.status === 'login') showCliLoginGuide(account, p);
+    }).catch((err) => log.warn('account: first refresh', err));
   }
   return account.id;
 }

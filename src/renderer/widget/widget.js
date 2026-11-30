@@ -32,6 +32,7 @@
           name: a.providerName,
           label: a.label,
           logo: a.logo,
+          local: a.providerKind === 'local',
           plan: (u && u.plan) || a.plan,
           status: s.status,
           error: s.error,
@@ -71,7 +72,7 @@
   }
 
   function statusChip(v) {
-    if (v.status === 'login') return '<button class="chip nodrag" data-action="login" data-id="' + v.id + '">로그인</button>';
+    if (v.status === 'login') return '<button class="chip nodrag" data-action="login" data-id="' + v.id + '"' + (v.local ? ' title="CLI에서 로그인하는 방법 보기"' : '') + '>' + (v.local ? '로그인 방법' : '로그인') + '</button>';
     if (v.status === 'error') return '<button class="chip err nodrag" data-action="settings" title="' + F.esc(v.error) + '">오류</button>';
     return '<span class="pct muted">…</span>';
   }
@@ -86,7 +87,7 @@
     const rows = vs.map((v) => {
       if (!v.usage) {
         const msg = v.status === 'login' ? '로그인이 필요합니다' : v.status === 'error' ? F.esc(v.error) : '불러오는 중…';
-        const btn = v.status === 'login' ? '<button class="link" data-action="login" data-id="' + v.id + '">로그인</button>' : '';
+        const btn = v.status === 'login' ? '<button class="link" data-action="login" data-id="' + v.id + '">' + (v.local ? '로그인 방법' : '로그인') + '</button>' : '';
         return '<div class="row msgrow"><div class="who">' + who(v, 14) + '<span class="msg">' + msg + '</span></div>' + btn + '</div>';
       }
       const extras = v.extras.map((e) => '<div class="extra"><span>' + F.esc(e.label) + ' ' + pctText(e.left) + '</span><span>' + (F.weekday(e.resetsAt, now) || '—') + ' 초기화</span></div>').join('');

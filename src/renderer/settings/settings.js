@@ -24,8 +24,8 @@
     list.innerHTML = state.accounts.map((a, i) => {
       const st = statusText(a);
       const plan = a.plan ? ` · ${F.esc(a.plan)}` : '';
-      const kind = a.providerKind === 'local' ? ' · 이 PC 로그인' : '';
-      const loginBtn = a.providerKind === 'web' ? `<button type="button" class="btn small" data-act="login" data-id="${a.id}">로그인</button>` : '';
+      const kind = a.providerKind === 'local' ? ' · CLI 로그인' : '';
+      const loginBtn = `<button type="button" class="btn small" data-act="login" data-id="${a.id}">${a.providerKind === 'web' ? '로그인' : '로그인 방법'}</button>`;
       const del = pendingDelete === a.id ? '정말 삭제' : '삭제';
       return `<li class="acc${a.enabled ? '' : ' off'}">
         ${logoSvg(a.logo, 18)}
@@ -62,7 +62,7 @@
     const p = state.providers.find((x) => x.id === $('add-provider').value);
     $('provider-hint').textContent = !p ? '' : p.kind === 'web'
       ? '추가하면 로그인 창이 열립니다. 로그인이 끝나면 창이 저절로 닫히고 사용량을 불러옵니다.'
-      : '이 PC에 저장된 CLI 로그인을 그대로 읽습니다. 별도 로그인은 필요 없습니다.';
+      : `로그인 창이 열리지 않습니다. 이 PC의 ${p.id === 'codex-cli' ? 'Codex CLI' : 'Claude Code'} 로그인 정보를 그대로 읽으므로, 먼저 명령 프롬프트에서 ${p.id === 'codex-cli' ? 'codex login' : 'claude 를 실행해 로그인'}해 두세요. 다른 계정을 쓰거나 창으로 로그인하려면 위의 웹 로그인 항목을 고르세요.`;
   }
 
   function renderDisplay() {
