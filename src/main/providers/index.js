@@ -26,6 +26,7 @@ function describeProviders() {
     logo: p.logo,
     kind: p.kind,
     description: p.description,
+    guideTitle: p.loginGuide ? p.loginGuide.title : null,
     available: p.kind === 'web' ? true : Boolean(p.detect && p.detect())
   }));
 }

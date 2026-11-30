@@ -3,6 +3,7 @@
 const { EventEmitter } = require('events');
 const { getProvider } = require('./providers');
 const { AuthError } = require('./providers/http');
+const log = require('./log');
 
 const MAX_BACKOFF_MINUTES = 30;
 // Always live: the services do not push updates, so poll every minute. Faster polling of
@@ -61,6 +62,7 @@ class UsageManager extends EventEmitter {
       this._checkAlerts(account, usage);
     } catch (err) {
       const prev = this.state.get(account.id) || {};
+      if (!prev.failures) log.warn('usage:', account.provider, err instanceof AuthError ? 'needs login' : err);
       if (err instanceof AuthError) {
         this._set(account.id, { status: 'login', error: err.message, failures: (prev.failures || 0) + 1 });
       } else {
