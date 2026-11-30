@@ -9,6 +9,13 @@
   font-weight: 100 900;
 }
 
+@font-face {
+  /* Pretendard, cut down to the common Korean set (KS X 1001) + Latin. OFL, see Pretendard-OFL.txt. */
+  font-family: 'Pretendard';
+  src: url('../../../assets/fonts/Pretendard-Variable-KS.woff2') format('woff2');
+  font-weight: 45 920;
+}
+
 :root {
   --bg: #0E0E0F;
   --bg-2: #161617;
@@ -20,8 +27,10 @@
   --soft: #B5B5BA;
   --warn: #FFB547;
   --danger: #FF5A5F;
-  --sans: 'Geist', 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', system-ui, sans-serif;
-  --mono: 'Geist Mono', 'Cascadia Mono', Consolas, 'Malgun Gothic', monospace;
+  --sans: 'Geist', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --mono: 'Geist Mono', 'Pretendard', 'Cascadia Mono', Consolas, 'Malgun Gothic', monospace;
+  /* Small labels and figures: proportional text, fixed-width digits. */
+  --label: 'Geist', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }

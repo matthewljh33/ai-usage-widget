@@ -1,3 +1,4 @@
+html { --pw: 480px; --gw: 30px; }
 html, body {
   background: transparent;
   overflow: hidden;
@@ -10,7 +11,9 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px 16px;
+  /* Enough transparent room around the widget for its shadow to fade out fully
+     (the window ends at #app, so a smaller margin cuts the shadow off). */
+  padding: 12px 24px 34px;
 }
 .app.left { align-items: flex-start; }
 /* Near the bottom of the screen the detail panel opens above the widget. */
@@ -20,13 +23,17 @@ html, body {
 .app.side.toleft { flex-direction: row-reverse; }
 /* Top bar and its detail panel share one width. */
 .app.match { align-items: stretch; }
-.app.match .panel { width: auto; min-width: 460px; }
-.app.match .bar-hit { flex: 1; justify-content: space-between; }
+/* Widget and detail card are always the same width; the accounts sit in the middle. */
+.app.match .panel { width: auto; min-width: var(--pw); }
+.app.match .bar, .app.match .pill, .app.match .numbers { padding-left: 0; padding-right: 0; }
+.app.match .grip:not(.card-grip) { width: var(--gw); flex: none; }
+.app.match .hit { flex: 1; justify-content: center; margin-right: var(--gw); }
 
 .surface {
   background: var(--bg);
   border: 1px solid var(--line);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  /* Layered so the edge fades smoothly instead of ending in a visible rim. */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.22), 0 10px 22px rgba(0, 0, 0, 0.16);
 }
 
 .drag { -webkit-app-region: drag; cursor: grab; }
@@ -70,7 +77,7 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 .ticks i { display: block; width: 5px; height: 6px; border-radius: 1px; }
 .line { display: block; height: 2px; border-radius: 1px; background: var(--off); overflow: hidden; }
 .line > i { display: block; height: 100%; }
-.pct { font-family: var(--mono); font-size: 12px; font-weight: 500; min-width: 34px; }
+.pct { font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 500; min-width: 36px; }
 .chip {
   font-size: 11px;
   padding: 2px 8px;
@@ -91,7 +98,7 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 
 /* ---------- detail panel ---------- */
 .panel {
-  width: 460px;
+  width: var(--pw);
   padding: 6px 16px 12px;
   border-radius: 18px;
   display: flex;
@@ -99,7 +106,7 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 }
 .row {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: 128px minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   padding: 12px 2px;
@@ -112,13 +119,16 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 .who span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .big { font-size: 36px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
 .big small { font-size: 16px; color: var(--muted); }
-.sub { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.big small .left { font-family: var(--label); font-size: 12px; font-weight: 500; letter-spacing: 0; margin-left: 4px; color: var(--muted); }
+.sub { font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The plan name is never cut: it wraps to a second line instead. */
+.sub.plan { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
 .meterbox { display: flex; flex-direction: column; gap: 10px; }
-.meterhead { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.meterhead { display: flex; justify-content: space-between; gap: 8px; font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
 .wide { display: flex; gap: 3px; }
 .wide i { display: block; flex: 1 1 0; height: 8px; border-radius: 2px; }
 .thick { height: 3px; border-radius: 2px; }
-.extra { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.extra { display: flex; justify-content: space-between; font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
 .phead { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px 10px; border-bottom: 1px solid var(--line-2); }
 .wordmark { display: flex; align-items: baseline; gap: 8px; }
 .wordmark b { font-size: 16px; font-weight: 700; letter-spacing: 0.02em; color: var(--text); }
@@ -135,24 +145,24 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 .tile .logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 
 /* ---------- numbers ---------- */
-.numbers { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px 0 4px; border-radius: 10px; font-family: var(--mono); font-size: 11px; }
+.numbers { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px 0 4px; border-radius: 10px; font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 12px; }
 .numbers .n { display: flex; align-items: center; gap: 5px; }
 .numbers .nsep { width: 1px; height: 12px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; }
 
 /* ---------- compact ---------- */
 .compact { width: 320px; padding: 12px 16px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 14px; }
-.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 18px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 18px; font-family: var(--label); font-size: 11.5px; color: var(--muted); }
 .crow { display: flex; flex-direction: column; gap: 6px; }
 .crow.stale { opacity: 0.55; }
 .crow .top { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.crow .top .nums { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.crow .top .nums { margin-left: auto; font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
 .crow .wide i { height: 6px; border-radius: 1px; }
 .crow .wide { gap: 2px; }
 
 /* ---------- card ---------- */
-.cards { display: grid; gap: 14px; }
-.cards { position: relative; }
-.card { position: relative; width: 200px; height: 200px; cursor: pointer; }
+/* Cards fill the detail card's width: two per row, or one full-width card. */
+.cards { position: relative; display: grid; gap: 14px; width: var(--pw); }
+.card { position: relative; height: 200px; cursor: pointer; }
 .card.stale { opacity: 0.55; }
 .card svg.frame { position: absolute; inset: 0; }
 .card .in { position: absolute; inset: 0; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 6px; }
@@ -163,7 +173,7 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 
 /* ---------- vertical ---------- */
 .dock { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 64px; padding: 6px 0 14px; border-radius: 16px; }
-.vnums { display: flex; gap: 4px; font-family: var(--mono); font-size: 9.5px; }
+.vnums { display: flex; gap: 4px; font-family: var(--label); font-variant-numeric: tabular-nums; font-size: 10px; }
 .vnums > span { width: 24px; text-align: center; }
 .dcol { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; }
 .vt { display: flex; gap: 20px; }
@@ -190,6 +200,13 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
   0% { transform: none; opacity: 1; filter: brightness(1.6); }
   35% { transform: translateY(-1px) scale(1.05); opacity: 1; }
   100% { transform: translateY(3px) scale(0.3) rotate(18deg); opacity: 0; }
+}
+.nibble { animation: nibble 460ms cubic-bezier(.3, 0, .4, 1) both; }
+@keyframes nibble {
+  0% { transform: none; filter: brightness(1); }
+  25% { transform: scale(0.78) rotate(-6deg); filter: brightness(1.8); }
+  55% { transform: scale(1.06) rotate(3deg); filter: brightness(1.2); }
+  100% { transform: none; filter: brightness(1); }
 }
 .line { position: relative; }
 .line > b.ghost { position: absolute; top: 0; bottom: 0; display: block; transform-origin: left center; animation: grind 720ms cubic-bezier(.45, 0, .8, .4) both; }
