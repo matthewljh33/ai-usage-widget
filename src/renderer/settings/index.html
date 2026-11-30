@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+<title>AI Usage Widget 설정</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>설정</h1>
+    <button type="button" class="btn ghost" id="refresh">지금 새로고침</button>
+  </header>
+
+  <section>
+    <h2>계정</h2>
+    <p class="hint">같은 서비스의 계정을 여러 개 추가할 수 있습니다. 웹 로그인 계정은 이 앱 안에서만 로그인이 유지됩니다.</p>
+    <ul id="accounts" class="accounts"></ul>
+    <form id="add" class="add">
+      <label class="field">
+        <span>서비스</span>
+        <select id="add-provider" name="provider"></select>
+      </label>
+      <label class="field grow">
+        <span>이름 (예: 개인, 회사)</span>
+        <input id="add-label" name="label" maxlength="40" placeholder="개인">
+      </label>
+      <button type="submit" class="btn primary">추가</button>
+    </form>
+    <p class="hint" id="provider-hint"></p>
+  </section>
+
+  <section>
+    <h2>표시</h2>
+    <div class="grid">
+      <label class="field">
+        <span>레이아웃</span>
+        <select id="layout"></select>
+      </label>
+      <fieldset class="field">
+        <legend>크기</legend>
+        <div class="seg" id="size"></div>
+      </fieldset>
+    </div>
+    <label class="check"><input type="checkbox" id="ontop"> 항상 다른 창 위에 표시</label>
+    <p class="hint">위젯 왼쪽 손잡이를 끌어 옮길 수 있고, 화면 맨 위에 가까이 가면 붙습니다. 위젯을 오른쪽 클릭하면 레이아웃과 크기를 바로 바꿀 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>갱신과 알림</h2>
+    <div class="grid">
+      <label class="field">
+        <span>갱신 주기</span>
+        <select id="refresh-min"></select>
+      </label>
+      <label class="field">
+        <span>알림 기준 (%)</span>
+        <input id="thresholds" placeholder="80, 95">
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="alerts"> 한도가 기준을 넘으면 Windows 알림</label>
+  </section>
+
+  <section>
+    <h2>일반</h2>
+    <label class="check"><input type="checkbox" id="login-start"> Windows 시작 시 자동 실행</label>
+  </section>
+
+  <footer class="foot">
+    사용량은 각 서비스의 웹사이트가 쓰는 비공식 경로로 읽어옵니다. 로그인 정보는 이 PC에만 저장되고 다른 곳으로 보내지 않습니다.
+  </footer>
+</main>
+<script src="../shared/logos.js"></script>
+<script src="../shared/format.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

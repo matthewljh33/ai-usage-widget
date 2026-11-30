@@ -1,0 +1,42 @@
+{
+  "name": "ai-usage-widget",
+  "productName": "AI Usage Widget",
+  "version": "0.1.0",
+  "description": "구독 중인 AI의 5시간/주간 사용 한도를 화면 상단에 보여주는 Windows 위젯",
+  "main": "src/main/main.js",
+  "author": "matthewljh33",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node --check src/main/main.js && node --check src/preload/preload.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.matthewljh33.aiusagewidget",
+    "productName": "AI Usage Widget",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "AI Usage Widget"
+    }
+  }
+}
