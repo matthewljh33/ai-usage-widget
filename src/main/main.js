@@ -10,6 +10,11 @@ const { chromeUserAgent } = require('./providers/http');
 const { placeWidget, anchorFromBounds } = require('./placement');
 
 const ROOT = path.join(__dirname, '..', '..');
+const APP_NAME = 'TO ME';
+
+// The app was called "AI Usage Widget" before 1.1.0. Keep its data folder so
+// settings and account logins carry over. Must run before the single-instance lock.
+app.setPath('userData', path.join(app.getPath('appData'), 'AI Usage Widget'));
 const ASSETS = path.join(ROOT, 'assets');
 const ZOOM = { s: 0.85, m: 1, l: 1.2 };
 const SNAP_PX = 24;
@@ -175,7 +180,7 @@ function createWidget() {
     hasShadow: false,
     show: false,
     alwaysOnTop: s.ui.alwaysOnTop,
-    title: 'AI Usage Widget',
+    title: APP_NAME,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
       contextIsolation: true,
@@ -249,7 +254,7 @@ function openSettings() {
     height: 720,
     minWidth: 480,
     minHeight: 520,
-    title: 'AI Usage Widget 설정',
+    title: `${APP_NAME} 설정`,
     backgroundColor: '#111112',
     autoHideMenuBar: true,
     icon: path.join(ASSETS, 'icon.png'),
@@ -398,7 +403,7 @@ function saveMeta(id, meta) {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(ASSETS, 'tray.png'));
   tray = new Tray(icon);
-  tray.setToolTip('AI Usage Widget');
+  tray.setToolTip(`${APP_NAME} · Token Meter`);
   tray.on('click', toggleWidget);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '위젯 보이기/숨기기', click: toggleWidget },
@@ -417,7 +422,7 @@ function updateTrayTooltip(state) {
     const week = u && u.weekly ? Math.round(u.weekly.usedPercent) + '%' : '-';
     return `${a.providerName}${a.label ? ' ' + a.label : ''}: 5시간 ${five} / 주간 ${week}`;
   });
-  tray.setToolTip(['AI Usage Widget'].concat(lines).join('\n').slice(0, 127));
+  tray.setToolTip([APP_NAME].concat(lines).join('\n').slice(0, 127));
 }
 
 function formatReset(ms) {
@@ -491,6 +496,8 @@ app.whenReady().then(() => {
   screen.on('display-metrics-changed', applyWidgetBounds);
   screen.on('display-removed', applyWidgetBounds);
   usage.start();
+  // The executable's name changed with the rename; point the login item at the current one.
+  if (store.get().launchAtLogin) applyLoginItem(true);
   if (store.get().accounts.length === 0) openSettings();
 });
 

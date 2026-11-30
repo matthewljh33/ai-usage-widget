@@ -154,7 +154,7 @@
         '<span class="nums">' + pctText(v.five) + ' / ' + pctText(v.week) + '</span></div>' +
         tickRow(v.five, 20, 'wide') + line(v.week, '100%') + '</div>';
     }).join('');
-    return '<div class="compact surface"><div class="head"><span class="drag" style="flex:1;align-self:stretch;display:flex;align-items:center">AI USAGE · ' + F.ago(newest(vs), now) + ' AGO</span>' +
+    return '<div class="compact surface"><div class="head"><span class="drag" style="flex:1;align-self:stretch;display:flex;align-items:center">TO ME · ' + F.ago(newest(vs), now) + ' AGO</span>' +
       '<button class="link nodrag" data-action="refresh">새로고침</button><button class="link nodrag" data-action="settings">설정</button></div>' +
       (rows || '<button class="add nodrag" data-action="settings">+ 계정 추가</button>') + '</div>';
   }
@@ -174,7 +174,7 @@
         '<rect x="1.5" y="1.5" width="197" height="197" rx="24" fill="none" stroke="' + F.fillColor(p) + '" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (v.usage ? p : 0) + ' 100"/></svg>' +
         '<div class="in"><div class="who">' + who(v, 14) + '</div>' + inner + '</div></div>';
     }).join('');
-    return '<div class="cardbar surface drag"><span class="mono muted" style="font-size:11px">AI USAGE · ' + F.ago(newest(vs), now) + '</span>' +
+    return '<div class="cardbar surface drag"><span class="mono muted" style="font-size:11px">TO ME · ' + F.ago(newest(vs), now) + '</span>' +
       '<button class="link nodrag" data-action="settings">설정</button></div>' +
       (cards ? '<div class="cards" style="grid-template-columns:repeat(' + cols + ',200px)">' + cards + '</div>' : '<button class="add nodrag" data-action="settings">+ 계정 추가</button>');
   }

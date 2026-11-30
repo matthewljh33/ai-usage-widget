@@ -1,6 +1,6 @@
-# AI Usage Widget
+# TO ME
 
-구독 중인 AI(Claude, ChatGPT 등)의 **5시간 한도와 주간 한도**를 화면 맨 위에 작게 보여주는 Windows 위젯입니다. 같은 서비스의 계정을 여러 개 동시에 볼 수 있습니다.
+**TO ME** (Token Meter)는 구독 중인 AI(Claude, ChatGPT 등)의 **5시간 한도와 주간 한도**를 화면 맨 위에 작게 보여주는 Windows 위젯입니다. 같은 서비스의 계정을 여러 개 동시에 볼 수 있습니다.
 
 ## 기능
 
@@ -29,7 +29,7 @@ ChatGPT의 5시간/주간 한도는 **Codex 사용량 기준**입니다. 일반 
 
 ## 설치
 
-[Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 `AI-Usage-Widget-Setup-<버전>.exe`를 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
+[Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 `TO-ME-Setup-<버전>.exe`를 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
 
 ## 개발
 
@@ -45,7 +45,7 @@ npm run dist       # Windows 설치 파일 (Windows에서 실행)
 ```
 src/main/main.js              창, 트레이, 로그인 창, IPC
 src/main/usage.js             갱신 주기, 실패 시 간격 늘리기, 알림 판단
-src/main/store.js             설정 파일 (%APPDATA%/AI Usage Widget/settings.json)
+src/main/store.js             설정 파일 (%APPDATA%/AI Usage Widget/settings.json, 1.1.0 전 이름의 폴더를 그대로 씀)
 src/main/providers/           서비스별 사용량 가져오기
   normalize.js                서비스 응답 → 공통 형태 { fiveHour, weekly, extras, plan }
 src/renderer/widget/          위젯 화면 (레이아웃 6종)
