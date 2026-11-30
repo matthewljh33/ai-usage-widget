@@ -29,8 +29,9 @@ let tray = null;
 let widget = null;
 let settingsWin = null;
 const loginWindows = new Map();
-let lastContentSize = { width: 320, height: 40, panel: 0 };
+let lastContentSize = { width: 320, height: 40, panel: 0, panelWidth: 0 };
 let opensUpward = false;
+let opensLeft = false;
 let programmaticMove = false;
 let quitting = false;
 
@@ -114,6 +115,15 @@ function collapsedHeight() {
   return Math.max(24, Math.ceil(h * zoomFactor()));
 }
 
+function collapsedWidth() {
+  const w = lastContentSize.width - (lastContentSize.panelWidth || 0);
+  return Math.max(40, Math.ceil(w * zoomFactor()));
+}
+
+function sideMode() {
+  return store.get().ui.layout === 'vertical';
+}
+
 function applyWidgetBounds() {
   if (!widget || widget.isDestroyed()) return;
   const z = zoomFactor();
@@ -121,10 +131,15 @@ function applyWidgetBounds() {
   const height = Math.max(24, Math.ceil(lastContentSize.height * z));
   const anchor = currentAnchor();
   const display = screen.getDisplayNearestPoint({ x: Math.round(anchor.cx), y: Math.round(anchor.y) });
-  const { x, y, up } = placeWidget({ anchor, width, height, collapsedHeight: collapsedHeight(), workArea: display.workArea });
-  if (up !== opensUpward) {
+  const { x, y, up, left } = placeWidget({
+    anchor, width, height,
+    collapsedHeight: collapsedHeight(), collapsedWidth: collapsedWidth(), side: sideMode(),
+    workArea: display.workArea
+  });
+  if (up !== opensUpward || left !== opensLeft) {
     opensUpward = up;
-    widget.webContents.send('widget:placement', { up });
+    opensLeft = left;
+    widget.webContents.send('widget:placement', { up, left });
   }
   programmaticMove = true;
   widget.setBounds({ x, y, width, height });
@@ -135,7 +150,8 @@ function snapAfterMove() {
   if (!widget || programmaticMove) return;
   const b = widget.getBounds();
   const wa = screen.getDisplayMatching(b).workArea;
-  let { cx, y } = anchorFromBounds(b, collapsedHeight(), opensUpward);
+  let { cx, y } = anchorFromBounds(b, collapsedHeight(), opensUpward,
+    sideMode() ? { collapsedWidth: collapsedWidth(), left: opensLeft } : null);
   if (Math.abs(y - wa.y) <= SNAP_PX) y = wa.y;
   const center = wa.x + wa.width / 2;
   if (Math.abs(cx - center) <= SNAP_PX * 1.5) cx = center;
@@ -175,7 +191,7 @@ function createWidget() {
     widget.showInactive();
   });
   widget.on('moved', snapAfterMove);
-  widget.webContents.on('did-finish-load', () => widget.webContents.send('widget:placement', { up: opensUpward }));
+  widget.webContents.on('did-finish-load', () => widget.webContents.send('widget:placement', { up: opensUpward, left: opensLeft }));
   widget.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -442,7 +458,12 @@ function registerIpc() {
   ipcMain.handle('settings:open', () => openSettings());
   ipcMain.on('widget:resize', (_e, size) => {
     if (!size || !Number.isFinite(size.width) || !Number.isFinite(size.height)) return;
-    lastContentSize = { width: size.width, height: size.height, panel: Number.isFinite(size.panel) ? size.panel : 0 };
+    lastContentSize = {
+      width: size.width,
+      height: size.height,
+      panel: Number.isFinite(size.panel) ? size.panel : 0,
+      panelWidth: Number.isFinite(size.panelWidth) ? size.panelWidth : 0
+    };
     applyWidgetBounds();
   });
   ipcMain.on('widget:menu', () => {

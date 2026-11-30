@@ -7,6 +7,7 @@
   let state = null;
   let expanded = false;
   let opensUp = false;
+  let opensLeft = false;
 
   // ---------- data ----------
 
@@ -123,11 +124,16 @@
   function iconsLayout(vs, now) {
     if (!vs.length) return emptyBar();
     const tiles = vs.map((v) => {
-      const p = v.five || 0;
-      const color = v.usage ? F.fillColor(p) : (v.status === 'login' ? 'var(--warn)' : 'var(--off)');
-      return '<span class="tile' + (v.stale ? ' stale' : '') + '" title="' + F.esc(v.name + ' ' + (v.label || '') + ' 5시간 ' + F.round(v.five) + '%') + '">' +
-        '<svg class="frame" width="32" height="32" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="9" fill="#161617" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>' +
-        '<rect x="1" y="1" width="30" height="30" rx="9" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (v.usage ? p + ' 100' : (v.status === 'login' ? '3 3' : '0 100')) + '"/></svg>' +
+      // Two rings: inner = 5-hour limit, outer = weekly limit.
+      const ring = (x, size, rx, pct) => {
+        const color = v.usage ? F.fillColor(pct || 0) : (v.status === 'login' ? 'var(--warn)' : 'var(--off)');
+        const dash = v.usage ? (pct || 0) + ' 100' : (v.status === 'login' ? '3 3' : '0 100');
+        return '<rect x="' + x + '" y="' + x + '" width="' + size + '" height="' + size + '" rx="' + rx + '" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>' +
+          '<rect x="' + x + '" y="' + x + '" width="' + size + '" height="' + size + '" rx="' + rx + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="' + dash + '"/>';
+      };
+      return '<span class="tile' + (v.stale ? ' stale' : '') + '" title="' + F.esc(v.name + ' ' + (v.label || '') + ' 5시간 ' + F.round(v.five) + '% · 주간 ' + F.round(v.week) + '%') + '">' +
+        '<svg class="frame" width="38" height="38" viewBox="0 0 38 38"><rect x="1" y="1" width="36" height="36" rx="11" fill="#161617"/>' +
+          ring(1, 36, 11, v.week) + ring(5, 28, 8, v.five) + '</svg>' +
         '<span class="logo">' + logoSvg(v.logo, 14) + '</span></span>';
     }).join('');
     return '<div class="pill surface">' + grip() + '<div class="nodrag" style="display:flex;gap:8px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + tiles + '</div></div>' +
@@ -148,7 +154,8 @@
         '<span class="nums">' + pctText(v.five) + ' / ' + pctText(v.week) + '</span></div>' +
         tickRow(v.five, 20, 'wide') + line(v.week, '100%') + '</div>';
     }).join('');
-    return '<div class="compact surface"><div class="head drag"><span>AI USAGE</span><span>' + F.ago(newest(vs), now) + ' AGO</span></div>' +
+    return '<div class="compact surface"><div class="head"><span class="drag" style="flex:1;align-self:stretch;display:flex;align-items:center">AI USAGE · ' + F.ago(newest(vs), now) + ' AGO</span>' +
+      '<button class="link nodrag" data-action="refresh">새로고침</button><button class="link nodrag" data-action="settings">설정</button></div>' +
       (rows || '<button class="add nodrag" data-action="settings">+ 계정 추가</button>') + '</div>';
   }
 
@@ -193,7 +200,8 @@
     const layout = state.settings.ui.layout;
     const fn = LAYOUTS[layout] || barLayout;
     const now = Date.now();
-    app.className = 'app' + (layout === 'vertical' || layout === 'card' ? ' left' : '') + (opensUp ? ' up' : '');
+    app.className = 'app' + (layout === 'vertical' || layout === 'card' ? ' left' : '') + (layout === 'vertical' ? ' side' : '') +
+      (opensUp ? ' up' : '') + (opensLeft ? ' toleft' : '');
     app.innerHTML = fn(views(), now);
   }
 
@@ -201,10 +209,14 @@
     const r = app.getBoundingClientRect();
     // How much of the height is the detail panel (plus the gap above it), so the
     // main process can keep the bar where it is when the panel opens upward.
+    // In the vertical dock the panel sits beside the dock instead, so report its width.
     const p = app.querySelector('.panel');
-    const gap = parseFloat(getComputedStyle(app).rowGap) || 0;
-    const panel = p ? Math.ceil(p.getBoundingClientRect().height + gap) : 0;
-    window.api.resize({ width: Math.ceil(r.width), height: Math.ceil(r.height), panel });
+    const side = app.classList.contains('side');
+    const cs = getComputedStyle(app);
+    const pr = p ? p.getBoundingClientRect() : null;
+    const panel = pr && !side ? Math.ceil(pr.height + (parseFloat(cs.rowGap) || 0)) : 0;
+    const panelWidth = pr && side ? Math.ceil(pr.width + (parseFloat(cs.columnGap) || 0)) : 0;
+    window.api.resize({ width: Math.ceil(r.width), height: Math.ceil(r.height), panel, panelWidth });
   }
 
   new ResizeObserver(reportSize).observe(app);
@@ -240,7 +252,9 @@
 
   window.api.onPlacement((p) => {
     opensUp = Boolean(p && p.up);
+    opensLeft = Boolean(p && p.left);
     app.classList.toggle('up', opensUp);
+    app.classList.toggle('toleft', opensLeft);
   });
 
   window.api.onState((s) => {
