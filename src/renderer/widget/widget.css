@@ -201,6 +201,13 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
   35% { transform: translateY(-1px) scale(1.05); opacity: 1; }
   100% { transform: translateY(3px) scale(0.3) rotate(18deg); opacity: 0; }
 }
+.nibble { animation: nibble 460ms cubic-bezier(.3, 0, .4, 1) both; }
+@keyframes nibble {
+  0% { transform: none; filter: brightness(1); }
+  25% { transform: scale(0.78) rotate(-6deg); filter: brightness(1.8); }
+  55% { transform: scale(1.06) rotate(3deg); filter: brightness(1.2); }
+  100% { transform: none; filter: brightness(1); }
+}
 .line { position: relative; }
 .line > b.ghost { position: absolute; top: 0; bottom: 0; display: block; transform-origin: left center; animation: grind 720ms cubic-bezier(.45, 0, .8, .4) both; }
 @keyframes grind {

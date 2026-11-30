@@ -255,6 +255,17 @@
       setTimeout(() => { const c = center(t); dust(c.x, c.y, color, 6); }, k * 70 + 120);
       t.addEventListener('animationend', () => { t.classList.remove('crumble'); t.style.background = off; t.style.animationDelay = ''; }, { once: true });
     }
+    // A small drop often stays inside one tick (the bar's ticks are 10% each, the detail's 5%),
+    // so no tick goes out. Still grind: the last lit tick gets nibbled and sheds a little dust,
+    // so every drop shows in every gauge, not only the ones that happen to cross a tick edge.
+    if (a === b) {
+      const t = ticks[Math.max(0, a - 1)];
+      if (!t) return;
+      t.classList.add('nibble');
+      const c = center(t);
+      setTimeout(() => dust(c.x, c.y, color, 5), 60);
+      t.addEventListener('animationend', () => t.classList.remove('nibble'), { once: true });
+    }
   }
 
   // Lines: the used-up stretch stays for a moment and is ground down toward the new end,
@@ -311,6 +322,8 @@
     requestAnimationFrame(step);
   }
 
+  let shown = {};
+
   function animateDrops() {
     const seen = {};
     const on = motionOn();
@@ -319,13 +332,16 @@
       const v = Number(el.dataset.v);
       seen[key] = v;
       const before = last[key];
-      if (!on || before == null || !(v < before - 0.4)) return;
+      // Only gauges that were on screen in the previous render animate. A detail panel that
+      // was closed keeps old values, and opening it later must not replay drops it missed.
+      if (!on || before == null || !shown[key] || !(v < before - 0.4)) return;
       if (el.dataset.n) countDown(el, before, v);
       else if (el.tagName.toLowerCase() === 'rect') grindStroke(el, before, v);
       else if (el.classList.contains('line')) grindLine(el, before, v);
       else grindTicks(el, before, v);
     });
     last = Object.assign(last, seen);
+    shown = seen;
   }
 
   // ---------- render ----------
