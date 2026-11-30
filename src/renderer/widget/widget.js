@@ -9,6 +9,11 @@
   let opensUp = false;
   let opensLeft = false;
 
+  // Width shared by the detail card and, when it is open, the widget itself (see widget.css --pw).
+  const PW = 480;
+  const CARD_GAP = 14;
+  document.documentElement.style.setProperty('--pw', PW + 'px');
+
   // ---------- data ----------
 
   function left(used) {
@@ -89,8 +94,8 @@
       return '<div class="row' + (v.stale ? ' stale' : '') + '">' +
         '<div style="display:flex;flex-direction:column;gap:6px;min-width:0">' +
           '<div class="who">' + logoSvg(v.logo, 14) + '<span>' + F.esc(v.name) + '</span></div>' +
-          '<span class="big" style="color:' + (v.five == null ? 'var(--muted)' : F.textColor(v.five)) + '"' + (v.five != null ? ' data-n="' + v.id + ':p5n" data-v="' + v.five + '"' : '') + '>' + F.round(v.five) + '<small>%</small></span>' +
-          '<span class="sub">남음 · ' + F.esc([v.label, v.plan].filter(Boolean).join(' · ').toUpperCase()) + '</span>' + staleNote +
+          '<span class="big" style="color:' + (v.five == null ? 'var(--muted)' : F.textColor(v.five)) + '"' + (v.five != null ? ' data-n="' + v.id + ':p5n" data-v="' + v.five + '"' : '') + '>' + F.round(v.five) + '<small>%<span class="left">남음</span></small></span>' +
+          '<span class="sub plan">' + F.esc([v.label, v.plan].filter(Boolean).join(' · ').toUpperCase()) + '</span>' + staleNote +
         '</div>' +
         '<div class="meterbox">' +
           '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>5H</span><span>' + (F.clock(v.fiveReset, now) || '—') + ' 초기화</span></div>' + tickRow(v.five, 20, 'wide', v.id + ':p5') + '</div>' +
@@ -119,7 +124,7 @@
         '<span class="pct">' + pctText(v.five, v.id + ':b5n') + '</span></span>';
     }).join('');
     return '<div class="bar surface">' + grip() +
-      '<div class="bar-hit nodrag" role="button" tabindex="0" aria-expanded="' + expanded + '" data-action="toggle">' + items + '</div></div>' +
+      '<div class="bar-hit hit nodrag" role="button" tabindex="0" aria-expanded="' + expanded + '" data-action="toggle">' + items + '</div></div>' +
       (expanded ? panel(vs, now) : '');
   }
 
@@ -138,14 +143,14 @@
           ring(1, 36, 11, v.week, v.id + ':iw') + ring(5, 28, 8, v.five, v.id + ':i5') + '</svg>' +
         '<span class="logo">' + logoSvg(v.logo, 14) + '</span></span>';
     }).join('');
-    return '<div class="pill surface">' + grip() + '<div class="nodrag" style="display:flex;gap:8px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + tiles + '</div></div>' +
+    return '<div class="pill surface">' + grip() + '<div class="nodrag hit" style="display:flex;gap:8px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + tiles + '</div></div>' +
       (expanded ? panel(vs, now) : '');
   }
 
   function numbersLayout(vs, now) {
     if (!vs.length) return emptyBar();
     const items = vs.map((v) => '<span class="n">' + logoSvg(v.logo, 12) + pctText(v.five, v.id + ':n5') + '<span style="color:#5A5A5F">/</span>' + pctText(v.week, v.id + ':nw') + '</span>').join('<span class="nsep"></span>');
-    return '<div class="numbers surface">' + grip() + '<div class="nodrag" style="display:flex;align-items:center;gap:12px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + items + '</div></div>' +
+    return '<div class="numbers surface">' + grip() + '<div class="nodrag hit" style="display:flex;align-items:center;gap:12px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + items + '</div></div>' +
       (expanded ? panel(vs, now) : '');
   }
 
@@ -162,6 +167,7 @@
 
   function cardLayout(vs, now) {
     const cols = Math.min(2, Math.max(1, vs.length));
+    const cw = Math.floor((PW - CARD_GAP * (cols - 1)) / cols);
     const cards = vs.map((v) => {
       const p = v.week || 0;
       // The 10-tick meter belongs to the 5-hour number, so it sits right under it.
@@ -173,12 +179,12 @@
           '<span class="sub week">WEEK ' + pctText(v.week, v.id + ':kwn') + ' · ' + (F.weekday(v.weekReset, now, true) || '—') + '</span>'
         : '<div style="margin-top:auto">' + statusChip(v) + '</div>';
       return '<div class="card nodrag' + (v.stale ? ' stale' : '') + '" role="button" tabindex="0" data-action="toggle">' +
-        '<svg class="frame" width="200" height="200" viewBox="0 0 200 200"><rect x="1.5" y="1.5" width="197" height="197" rx="24" fill="#0E0E0F" stroke="rgba(255,255,255,0.10)" stroke-width="3"/>' +
-        '<rect x="1.5" y="1.5" width="197" height="197" rx="24" fill="none" stroke="' + F.fillColor(p) + '" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (v.usage ? p : 0) + ' 100"' + (v.usage ? gk(v.id + ':kw', p) : '') + '/></svg>' +
+        '<svg class="frame" width="' + cw + '" height="200" viewBox="0 0 ' + cw + ' 200"><rect x="1.5" y="1.5" width="' + (cw - 3) + '" height="197" rx="24" fill="#0E0E0F" stroke="rgba(255,255,255,0.10)" stroke-width="3"/>' +
+        '<rect x="1.5" y="1.5" width="' + (cw - 3) + '" height="197" rx="24" fill="none" stroke="' + F.fillColor(p) + '" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (v.usage ? p : 0) + ' 100"' + (v.usage ? gk(v.id + ':kw', p) : '') + '/></svg>' +
         '<div class="in"><div class="who">' + who(v, 14) + '</div>' + inner + '</div></div>';
     }).join('');
     if (!cards) return '<div class="bar surface">' + grip() + '<button class="add nodrag" data-action="settings">+ 계정 추가</button></div>';
-    return '<div class="cards" style="grid-template-columns:repeat(' + cols + ',200px)">' + cards + grip('card-grip') + '</div>' +
+    return '<div class="cards" style="grid-template-columns:repeat(' + cols + ',' + cw + 'px)">' + cards + grip('card-grip') + '</div>' +
       (expanded ? panel(vs, now) : '');
   }
 
