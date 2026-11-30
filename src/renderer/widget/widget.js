@@ -38,13 +38,10 @@
       });
   }
 
-  function newest(vs) {
-    return vs.reduce((m, v) => Math.max(m, v.updatedAt || 0), 0) || null;
-  }
-
   // ---------- small pieces ----------
 
-  const grip = () => '<div class="grip drag" title="끌어서 이동"><span></span><span></span></div>';
+  // The TO ME mark (four rising bars) doubles as the drag handle in every layout.
+  const grip = (cls) => '<div class="grip drag' + (cls ? ' ' + cls : '') + '" title="끌어서 이동"><span class="mark"><i></i><i></i><i></i><i></i></span></div>';
 
   function tickRow(p, n, cls) {
     const t = F.ticks(p == null ? 0 : p, n);
@@ -57,7 +54,7 @@
   }
 
   function pctText(p) {
-    return '<span style="color:' + (p == null ? 'var(--muted)' : F.textColor(p)) + '">' + F.round(p) + '</span>';
+    return '<span style="color:' + (p == null ? 'var(--muted)' : F.textColor(p)) + '">' + F.round(p) + '<small class="pc">%</small></span>';
   }
 
   function statusChip(v) {
@@ -79,7 +76,7 @@
         const btn = v.status === 'login' ? '<button class="link" data-action="login" data-id="' + v.id + '">로그인</button>' : '';
         return '<div class="row msgrow"><div class="who">' + who(v, 14) + '<span class="msg">' + msg + '</span></div>' + btn + '</div>';
       }
-      const extras = v.extras.map((e) => '<div class="extra"><span>' + F.esc(e.label) + '</span><span>' + pctText(e.usedPercent) + '% · ' + F.dateShort(e.resetsAt) + '</span></div>').join('');
+      const extras = v.extras.map((e) => '<div class="extra"><span>' + F.esc(e.label) + ' ' + pctText(e.usedPercent) + '</span><span>' + (F.weekday(e.resetsAt, now) || '—') + ' 초기화</span></div>').join('');
       const staleNote = v.stale ? '<span class="sub" style="color:var(--warn)">' + (v.status === 'login' ? '로그인 필요' : '갱신 실패') + '</span>' : '';
       return '<div class="row' + (v.stale ? ' stale' : '') + '">' +
         '<div style="display:flex;flex-direction:column;gap:6px;min-width:0">' +
@@ -88,17 +85,15 @@
           '<span class="sub">' + F.esc([v.label, v.plan].filter(Boolean).join(' · ').toUpperCase()) + '</span>' + staleNote +
         '</div>' +
         '<div class="meterbox">' +
-          '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>5H</span><span>RESET ' + (F.untilShort(v.fiveReset, now) || '—') + '</span></div>' + tickRow(v.five, 20, 'wide') + '</div>' +
-          '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>WEEK ' + pctText(v.week) + '%</span><span>RESET ' + (F.dateShort(v.weekReset) || '—') + '</span></div>' + line(v.week, '100%', 'thick') + '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>5H ' + pctText(v.five) + '</span><span>' + (F.clock(v.fiveReset, now) || '—') + ' 초기화</span></div>' + tickRow(v.five, 20, 'wide') + '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>WEEK ' + pctText(v.week) + '</span><span>' + (F.weekday(v.weekReset, now) || '—') + ' 초기화</span></div>' + line(v.week, '100%', 'thick') + '</div>' +
           extras +
         '</div></div>';
     }).join('');
     return '<div class="panel surface">' +
+      '<div class="phead"><span class="wordmark"><b>TO ME</b><span>Token Meter</span></span><button class="link" data-action="settings">설정</button></div>' +
       (rows || '<div class="row"><div class="msg">추가된 계정이 없습니다</div><div></div></div>') +
-      '<div class="foot"><span>' + F.agoKo(newest(vs), now) + '</span><span class="actions">' +
-        '<button class="link" data-action="refresh">새로고침</button>' +
-        '<button class="link" data-action="settings">설정</button>' +
-      '</span></div></div>';
+      '</div>';
   }
 
   // ---------- layouts ----------
@@ -113,11 +108,10 @@
       if (!v.usage) return '<span class="item">' + logoSvg(v.logo, 15) + statusChip(v) + '</span>';
       return '<span class="item' + (v.stale ? ' stale' : '') + '" title="' + F.esc(v.name + ' ' + (v.label || '')) + '">' + logoSvg(v.logo, 15) +
         '<span class="meters">' + tickRow(v.five, 10, 'ticks') + line(v.week, '68px') + '</span>' +
-        '<span class="pct" style="color:' + F.textColor(v.five || 0) + '">' + F.round(v.five) + '%</span></span>';
+        '<span class="pct">' + pctText(v.five) + '</span></span>';
     }).join('');
     return '<div class="bar surface">' + grip() +
-      '<div class="bar-hit nodrag" role="button" tabindex="0" aria-expanded="' + expanded + '" data-action="toggle">' + items +
-      '<span class="age">' + F.ago(newest(vs), now) + '</span></div></div>' +
+      '<div class="bar-hit nodrag" role="button" tabindex="0" aria-expanded="' + expanded + '" data-action="toggle">' + items + '</div></div>' +
       (expanded ? panel(vs, now) : '');
   }
 
@@ -142,8 +136,8 @@
 
   function numbersLayout(vs, now) {
     if (!vs.length) return emptyBar();
-    const items = vs.map((v) => '<span class="n">' + logoSvg(v.logo, 12) + pctText(v.five) + '<span style="color:#5A5A5F">/</span>' + pctText(v.week) + '</span>').join('');
-    return '<div class="numbers surface">' + grip() + '<div class="nodrag" style="display:flex;gap:14px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + items + '</div></div>' +
+    const items = vs.map((v) => '<span class="n">' + logoSvg(v.logo, 12) + pctText(v.five) + '<span style="color:#5A5A5F">/</span>' + pctText(v.week) + '</span>').join('<span class="nsep"></span>');
+    return '<div class="numbers surface">' + grip() + '<div class="nodrag" style="display:flex;align-items:center;gap:12px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + items + '</div></div>' +
       (expanded ? panel(vs, now) : '');
   }
 
@@ -154,8 +148,7 @@
         '<span class="nums">' + pctText(v.five) + ' / ' + pctText(v.week) + '</span></div>' +
         tickRow(v.five, 20, 'wide') + line(v.week, '100%') + '</div>';
     }).join('');
-    return '<div class="compact surface"><div class="head"><span class="drag" style="flex:1;align-self:stretch;display:flex;align-items:center">TO ME · ' + F.ago(newest(vs), now) + ' AGO</span>' +
-      '<button class="link nodrag" data-action="refresh">새로고침</button><button class="link nodrag" data-action="settings">설정</button></div>' +
+    return '<div class="compact surface"><div class="head">' + grip('wide-grip') + '<button class="link nodrag" data-action="settings">설정</button></div>' +
       (rows || '<button class="add nodrag" data-action="settings">+ 계정 추가</button>') + '</div>';
   }
 
@@ -163,20 +156,22 @@
     const cols = Math.min(2, Math.max(1, vs.length));
     const cards = vs.map((v) => {
       const p = v.week || 0;
+      // The 10-tick meter belongs to the 5-hour number, so it sits right under it.
+      // The weekly figure sits at the bottom, next to the border that is its gauge.
       const inner = v.usage
         ? '<span class="big" style="color:' + F.textColor(v.five || 0) + '">' + F.round(v.five) + '<small>%</small></span>' +
-          '<span class="sub">5H · RESET ' + (F.untilShort(v.fiveReset, now) || '—') + '</span>' +
           tickRow(v.five, 10, 'wide') +
-          '<span class="sub">WEEK ' + pctText(v.week) + '% · ' + (F.dateShort(v.weekReset) || '—') + '</span>'
+          '<span class="sub">5H · ' + (F.clock(v.fiveReset, now) || '—') + ' 초기화</span>' +
+          '<span class="sub week">WEEK ' + pctText(v.week) + ' · ' + (F.weekday(v.weekReset, now, true) || '—') + '</span>'
         : '<div style="margin-top:auto">' + statusChip(v) + '</div>';
-      return '<div class="card' + (v.stale ? ' stale' : '') + '">' +
+      return '<div class="card nodrag' + (v.stale ? ' stale' : '') + '" role="button" tabindex="0" data-action="toggle">' +
         '<svg class="frame" width="200" height="200" viewBox="0 0 200 200"><rect x="1.5" y="1.5" width="197" height="197" rx="24" fill="#0E0E0F" stroke="rgba(255,255,255,0.10)" stroke-width="3"/>' +
         '<rect x="1.5" y="1.5" width="197" height="197" rx="24" fill="none" stroke="' + F.fillColor(p) + '" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (v.usage ? p : 0) + ' 100"/></svg>' +
         '<div class="in"><div class="who">' + who(v, 14) + '</div>' + inner + '</div></div>';
     }).join('');
-    return '<div class="cardbar surface drag"><span class="mono muted" style="font-size:11px">TO ME · ' + F.ago(newest(vs), now) + '</span>' +
-      '<button class="link nodrag" data-action="settings">설정</button></div>' +
-      (cards ? '<div class="cards" style="grid-template-columns:repeat(' + cols + ',200px)">' + cards + '</div>' : '<button class="add nodrag" data-action="settings">+ 계정 추가</button>');
+    if (!cards) return '<div class="bar surface">' + grip() + '<button class="add nodrag" data-action="settings">+ 계정 추가</button></div>';
+    return '<div class="cards" style="grid-template-columns:repeat(' + cols + ',200px)">' + cards + grip('card-grip') + '</div>' +
+      (expanded ? panel(vs, now) : '');
   }
 
   function verticalLayout(vs, now) {
@@ -185,9 +180,9 @@
       const week = F.ticks(v.week || 0, 10).map((c) => '<i style="background:' + c + '"></i>').join('');
       return '<button class="dcol nodrag' + (v.stale ? ' stale' : '') + '" data-action="toggle" title="' + F.esc(v.name + ' ' + (v.label || '') + ' 5시간 ' + F.round(v.five) + '% · 주간 ' + F.round(v.week) + '%') + '">' +
         logoSvg(v.logo, 14) + '<span class="vt"><span>' + five + '</span><span>' + week + '</span></span>' +
-        '<span class="mono" style="font-size:11px">' + (v.usage ? pctText(v.five) : statusChip(v)) + '</span></button>';
+        (v.usage ? '<span class="vnums"><span>' + pctText(v.five) + '</span><span>' + pctText(v.week) + '</span></span>' : statusChip(v)) + '</button>';
     }).join('');
-    return '<div class="dock surface">' + grip() + (cols || '<button class="add nodrag" data-action="settings">+</button>') + '</div>' +
+    return '<div class="dock surface">' + grip('dock-grip') + (cols || '<button class="add nodrag" data-action="settings">+</button>') + '</div>' +
       (expanded ? panel(vs, now) : '');
   }
 
@@ -200,7 +195,7 @@
     const layout = state.settings.ui.layout;
     const fn = LAYOUTS[layout] || barLayout;
     const now = Date.now();
-    app.className = 'app' + (layout === 'vertical' || layout === 'card' ? ' left' : '') + (layout === 'vertical' ? ' side' : '') +
+    app.className = 'app' + (layout === 'vertical' || layout === 'card' ? ' left' : '') + (layout === 'vertical' ? ' side' : '') + (expanded && layout !== 'vertical' && layout !== 'card' && layout !== 'compact' ? ' match' : '') +
       (opensUp ? ' up' : '') + (opensLeft ? ' toleft' : '');
     app.innerHTML = fn(views(), now);
   }
@@ -233,8 +228,6 @@
       window.api.loginAccount(el.dataset.id);
     } else if (action === 'settings') {
       window.api.openSettings();
-    } else if (action === 'refresh') {
-      window.api.refresh();
     }
   });
 

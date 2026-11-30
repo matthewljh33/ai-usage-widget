@@ -70,7 +70,6 @@
     $('layout').innerHTML = state.choices.layouts.map((l) => `<option value="${l.id}" ${l.id === s.ui.layout ? 'selected' : ''}>${F.esc(l.label)}</option>`).join('');
     $('size').innerHTML = state.choices.sizes.map((z) => `<button type="button" data-size="${z.id}" aria-pressed="${z.id === s.ui.size}">${F.esc(z.label)}</button>`).join('');
     $('ontop').checked = s.ui.alwaysOnTop;
-    $('refresh-min').innerHTML = state.choices.refresh.map((m) => `<option value="${m}" ${m === s.refreshMinutes ? 'selected' : ''}>${m}분마다</option>`).join('');
     if (document.activeElement !== $('thresholds')) $('thresholds').value = s.alerts.thresholds.join(', ');
     $('alerts').checked = s.alerts.enabled;
     $('login-start').checked = s.launchAtLogin;
@@ -130,14 +129,12 @@
     if (b) window.api.updateSettings({ ui: { size: b.dataset.size } });
   });
   $('ontop').addEventListener('change', (e) => window.api.updateSettings({ ui: { alwaysOnTop: e.target.checked } }));
-  $('refresh-min').addEventListener('change', (e) => window.api.updateSettings({ refreshMinutes: Number(e.target.value) }));
   $('alerts').addEventListener('change', (e) => window.api.updateSettings({ alerts: { enabled: e.target.checked } }));
   $('thresholds').addEventListener('change', (e) => {
     const nums = e.target.value.split(/[,\s]+/).map(Number).filter((n) => n > 0 && n <= 100);
     window.api.updateSettings({ alerts: { thresholds: nums.length ? nums : [80, 95] } });
   });
   $('login-start').addEventListener('change', (e) => window.api.updateSettings({ launchAtLogin: e.target.checked }));
-  $('refresh').addEventListener('click', () => window.api.refresh());
 
   window.api.onState((s) => { state = s; render(); });
   window.api.getState().then((s) => { state = s; render(); });

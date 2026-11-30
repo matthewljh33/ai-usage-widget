@@ -44,6 +44,42 @@
     return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function sameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  /** Clock time a reset happens at: "14:12", or "내일 01:12" when it is after midnight. */
+  function clock(ms, now) {
+    if (!ms) return '';
+    const d = new Date(ms);
+    const t = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (sameDay(d, new Date(now))) return t;
+    const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+    return (sameDay(d, tomorrow) ? '내일 ' : pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ') + t;
+  }
+
+  /** Monday 00:00 of the week that contains ms. */
+  function weekStart(ms) {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.getTime();
+  }
+
+  /** Weekly reset as "이번 주 수 09:00" / "다음 주 월 09:00" (weeks start on Monday). short drops the week word. */
+  function weekday(ms, now, short) {
+    if (!ms) return '';
+    const d = new Date(ms);
+    const t = DAYS[d.getDay()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (short) return t;
+    const weeks = Math.round((weekStart(ms) - weekStart(now)) / (7 * 86400000));
+    if (weeks === 0) return '이번 주 ' + t;
+    if (weeks === 1) return '다음 주 ' + t;
+    return dateShort(ms);
+  }
+
   function ago(ms, now) {
     if (!ms) return '—';
     const mins = Math.floor((now - ms) / 60000);
@@ -68,5 +104,5 @@
     return p == null ? '–' : String(Math.round(p));
   }
 
-  root.Fmt = { OFF, fillColor, textColor, ticks, untilShort, dateShort, ago, agoKo, esc, round };
+  root.Fmt = { OFF, fillColor, textColor, ticks, untilShort, dateShort, clock, weekday, ago, agoKo, esc, round };
 })(window);
