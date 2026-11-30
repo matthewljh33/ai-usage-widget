@@ -7,6 +7,7 @@ const { Store, LAYOUTS, SIZES, REFRESH_CHOICES } = require('./store');
 const { UsageManager } = require('./usage');
 const { getProvider, describeProviders } = require('./providers');
 const { chromeUserAgent } = require('./providers/http');
+const { placeWidget, anchorFromBounds } = require('./placement');
 
 const ROOT = path.join(__dirname, '..', '..');
 const ASSETS = path.join(ROOT, 'assets');
@@ -28,7 +29,8 @@ let tray = null;
 let widget = null;
 let settingsWin = null;
 const loginWindows = new Map();
-let lastContentSize = { width: 320, height: 40 };
+let lastContentSize = { width: 320, height: 40, panel: 0 };
+let opensUpward = false;
 let programmaticMove = false;
 let quitting = false;
 
@@ -107,6 +109,11 @@ function currentAnchor() {
   return defaultAnchor();
 }
 
+function collapsedHeight() {
+  const h = lastContentSize.height - (lastContentSize.panel || 0);
+  return Math.max(24, Math.ceil(h * zoomFactor()));
+}
+
 function applyWidgetBounds() {
   if (!widget || widget.isDestroyed()) return;
   const z = zoomFactor();
@@ -114,10 +121,11 @@ function applyWidgetBounds() {
   const height = Math.max(24, Math.ceil(lastContentSize.height * z));
   const anchor = currentAnchor();
   const display = screen.getDisplayNearestPoint({ x: Math.round(anchor.cx), y: Math.round(anchor.y) });
-  const wa = display.workArea;
-  let x = Math.round(anchor.cx - width / 2);
-  x = Math.min(Math.max(x, wa.x), wa.x + wa.width - width);
-  const y = Math.min(Math.max(Math.round(anchor.y), wa.y), wa.y + wa.height - height);
+  const { x, y, up } = placeWidget({ anchor, width, height, collapsedHeight: collapsedHeight(), workArea: display.workArea });
+  if (up !== opensUpward) {
+    opensUpward = up;
+    widget.webContents.send('widget:placement', { up });
+  }
   programmaticMove = true;
   widget.setBounds({ x, y, width, height });
   setTimeout(() => { programmaticMove = false; }, 50);
@@ -127,8 +135,7 @@ function snapAfterMove() {
   if (!widget || programmaticMove) return;
   const b = widget.getBounds();
   const wa = screen.getDisplayMatching(b).workArea;
-  let cx = b.x + b.width / 2;
-  let y = b.y;
+  let { cx, y } = anchorFromBounds(b, collapsedHeight(), opensUpward);
   if (Math.abs(y - wa.y) <= SNAP_PX) y = wa.y;
   const center = wa.x + wa.width / 2;
   if (Math.abs(cx - center) <= SNAP_PX * 1.5) cx = center;
@@ -168,6 +175,7 @@ function createWidget() {
     widget.showInactive();
   });
   widget.on('moved', snapAfterMove);
+  widget.webContents.on('did-finish-load', () => widget.webContents.send('widget:placement', { up: opensUpward }));
   widget.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -434,7 +442,7 @@ function registerIpc() {
   ipcMain.handle('settings:open', () => openSettings());
   ipcMain.on('widget:resize', (_e, size) => {
     if (!size || !Number.isFinite(size.width) || !Number.isFinite(size.height)) return;
-    lastContentSize = { width: size.width, height: size.height };
+    lastContentSize = { width: size.width, height: size.height, panel: Number.isFinite(size.panel) ? size.panel : 0 };
     applyWidgetBounds();
   });
   ipcMain.on('widget:menu', () => {

@@ -19,5 +19,10 @@ contextBridge.exposeInMainWorld('api', {
   openSettings: () => ipcRenderer.invoke('settings:open'),
   resize: (size) => ipcRenderer.send('widget:resize', size),
   showMenu: () => ipcRenderer.send('widget:menu'),
-  setExpanded: (v) => ipcRenderer.send('ui:expanded', v)
+  setExpanded: (v) => ipcRenderer.send('ui:expanded', v),
+  onPlacement: (cb) => {
+    const handler = (_e, p) => cb(p);
+    ipcRenderer.on('widget:placement', handler);
+    return () => ipcRenderer.removeListener('widget:placement', handler);
+  }
 });

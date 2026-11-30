@@ -6,6 +6,7 @@
   const app = document.getElementById('app');
   let state = null;
   let expanded = false;
+  let opensUp = false;
 
   // ---------- data ----------
 
@@ -192,13 +193,18 @@
     const layout = state.settings.ui.layout;
     const fn = LAYOUTS[layout] || barLayout;
     const now = Date.now();
-    app.className = 'app' + (layout === 'vertical' || layout === 'card' ? ' left' : '');
+    app.className = 'app' + (layout === 'vertical' || layout === 'card' ? ' left' : '') + (opensUp ? ' up' : '');
     app.innerHTML = fn(views(), now);
   }
 
   function reportSize() {
     const r = app.getBoundingClientRect();
-    window.api.resize({ width: Math.ceil(r.width), height: Math.ceil(r.height) });
+    // How much of the height is the detail panel (plus the gap above it), so the
+    // main process can keep the bar where it is when the panel opens upward.
+    const p = app.querySelector('.panel');
+    const gap = parseFloat(getComputedStyle(app).rowGap) || 0;
+    const panel = p ? Math.ceil(p.getBoundingClientRect().height + gap) : 0;
+    window.api.resize({ width: Math.ceil(r.width), height: Math.ceil(r.height), panel });
   }
 
   new ResizeObserver(reportSize).observe(app);
@@ -230,6 +236,11 @@
   window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     window.api.showMenu();
+  });
+
+  window.api.onPlacement((p) => {
+    opensUp = Boolean(p && p.up);
+    app.classList.toggle('up', opensUp);
   });
 
   window.api.onState((s) => {
