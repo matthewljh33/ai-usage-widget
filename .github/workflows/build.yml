@@ -40,3 +40,24 @@ jobs:
           name: AI-Usage-Widget-Setup
           path: dist/*.exe
           if-no-files-found: error
+
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AI-Usage-Widget-Setup
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes="docs/releases/${TAG}.md"
+          if [ ! -f "$notes" ]; then echo "Missing $notes" >&2; exit 1; fi
+          gh release create "$TAG" dist/*.exe --title "AI Usage Widget ${TAG}" --notes-file "$notes"

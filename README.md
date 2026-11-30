@@ -29,7 +29,7 @@ ChatGPT의 5시간/주간 한도는 **Codex 사용량 기준**입니다. 일반 
 
 ## 설치
 
-GitHub Actions의 **Build** 실행 결과에서 `AI-Usage-Widget-Setup` 파일을 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
+[Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 `AI-Usage-Widget-Setup-<버전>.exe`를 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
 
 ## 개발
 
