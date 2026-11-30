@@ -29,7 +29,7 @@ ChatGPT의 5시간/주간 한도는 **Codex 사용량 기준**입니다. 일반 
 
 ## 설치
 
-GitHub Actions의 **Build** 실행 결과에서 `AI-Usage-Widget-Setup` 파일을 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
+[Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 `AI-Usage-Widget-Setup-<버전>.exe`를 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
 
 ## 개발
 
@@ -64,4 +64,4 @@ src/renderer/settings/        설정 창
 - OpenAI 로고: [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT)
 - 글꼴: [Geist, Geist Mono](https://vercel.com/font) (SIL OFL 1.1, `assets/fonts/Geist-OFL.txt`)
 
-로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. macOS는 추후 지원 예정입니다.
+로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. 이 앱은 개인 프로젝트이며 Anthropic, OpenAI와 관계가 없고 그 회사들이 만들거나 보증한 앱이 아닙니다. 자세한 내용은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요. macOS는 추후 지원 예정입니다.
