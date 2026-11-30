@@ -1,7 +1,7 @@
 {
   "name": "ai-usage-widget",
   "productName": "AI Usage Widget",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "구독 중인 AI의 5시간/주간 사용 한도를 화면 상단에 보여주는 Windows 위젯",
   "main": "src/main/main.js",
   "author": "matthewljh33",
