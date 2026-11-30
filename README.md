@@ -64,4 +64,4 @@ src/renderer/settings/        설정 창
 - OpenAI 로고: [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT)
 - 글꼴: [Geist, Geist Mono](https://vercel.com/font) (SIL OFL 1.1, `assets/fonts/Geist-OFL.txt`)
 
-로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. macOS는 추후 지원 예정입니다.
+로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. 이 앱은 개인 프로젝트이며 Anthropic, OpenAI와 관계가 없고 그 회사들이 만들거나 보증한 앱이 아닙니다. 자세한 내용은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요. macOS는 추후 지원 예정입니다.
