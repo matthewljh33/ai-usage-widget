@@ -99,7 +99,7 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
 }
 .row {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 116px minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   padding: 12px 2px;

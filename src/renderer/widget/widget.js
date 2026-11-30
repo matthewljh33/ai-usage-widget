@@ -93,7 +93,7 @@
           '<span class="sub">남음 · ' + F.esc([v.label, v.plan].filter(Boolean).join(' · ').toUpperCase()) + '</span>' + staleNote +
         '</div>' +
         '<div class="meterbox">' +
-          '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>5H ' + pctText(v.five, v.id + ':p5h') + '</span><span>' + (F.clock(v.fiveReset, now) || '—') + ' 초기화</span></div>' + tickRow(v.five, 20, 'wide', v.id + ':p5') + '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>5H</span><span>' + (F.clock(v.fiveReset, now) || '—') + ' 초기화</span></div>' + tickRow(v.five, 20, 'wide', v.id + ':p5') + '</div>' +
           '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>WEEK ' + pctText(v.week, v.id + ':pwn') + '</span><span>' + (F.weekday(v.weekReset, now) || '—') + ' 초기화</span></div>' + line(v.week, '100%', 'thick', v.id + ':pw') + '</div>' +
           extras +
         '</div></div>';
