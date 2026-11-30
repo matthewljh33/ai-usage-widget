@@ -58,6 +58,7 @@
   }
 
   function updateHint() {
+    $('provider-hint').classList.remove('err');
     const p = state.providers.find((x) => x.id === $('add-provider').value);
     $('provider-hint').textContent = !p ? '' : p.kind === 'web'
       ? '추가하면 로그인 창이 열립니다. 로그인이 끝나면 창이 저절로 닫히고 사용량을 불러옵니다.'
@@ -119,8 +120,14 @@
     e.preventDefault();
     const provider = $('add-provider').value;
     if (!provider) return;
-    await window.api.addAccount({ provider, label: $('add-label').value });
-    $('add-label').value = '';
+    try {
+      await window.api.addAccount({ provider, label: $('add-label').value });
+      $('add-label').value = '';
+    } catch (err) {
+      const msg = String((err && err.message) || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+      $('provider-hint').textContent = msg + ' · 일반 › 로그 폴더 열기에서 main.log를 확인해 주세요.';
+      $('provider-hint').classList.add('err');
+    }
   });
 
   $('layout').addEventListener('change', (e) => window.api.updateSettings({ ui: { layout: e.target.value } }));
@@ -136,6 +143,7 @@
     const nums = e.target.value.split(/[,\s]+/).map(Number).filter((n) => n >= 0 && n < 100).map((n) => 100 - n);
     window.api.updateSettings({ alerts: { thresholds: nums.length ? nums : [80, 95] } });
   });
+  $('open-logs').addEventListener('click', () => window.api.openLogs());
   $('login-start').addEventListener('change', (e) => window.api.updateSettings({ launchAtLogin: e.target.checked }));
 
   window.api.onState((s) => { state = s; render(); });

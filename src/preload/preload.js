@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   moveAccount: (payload) => ipcRenderer.invoke('accounts:move', payload),
   refresh: () => ipcRenderer.invoke('usage:refresh'),
   openSettings: () => ipcRenderer.invoke('settings:open'),
+  openLogs: () => ipcRenderer.invoke('logs:open'),
   resize: (size) => ipcRenderer.send('widget:resize', size),
   showMenu: () => ipcRenderer.send('widget:menu'),
   setExpanded: (v) => ipcRenderer.send('ui:expanded', v),
