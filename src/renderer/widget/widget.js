@@ -323,6 +323,19 @@
   }
 
   let shown = {};
+  // Until when a grind is still playing. A re-render replaces every gauge, which would cut
+  // a running animation off, so state updates wait for it to finish.
+  let animUntil = 0;
+  let renderTimer = null;
+
+  // The main process sends one update per account as each refresh lands (and a last one when
+  // all are done), often a few milliseconds apart. Gather them into one render, and hold that
+  // render while a grind is playing.
+  function scheduleRender() {
+    clearTimeout(renderTimer);
+    const wait = Math.max(60, animUntil - performance.now());
+    renderTimer = setTimeout(() => { renderTimer = null; render(); }, wait);
+  }
 
   function animateDrops() {
     const seen = {};
@@ -335,6 +348,7 @@
       // Only gauges that were on screen in the previous render animate. A detail panel that
       // was closed keeps old values, and opening it later must not replay drops it missed.
       if (!on || before == null || !shown[key] || !(v < before - 0.4)) return;
+      animUntil = Math.max(animUntil, performance.now() + 1000);
       if (el.dataset.n) countDown(el, before, v);
       else if (el.tagName.toLowerCase() === 'rect') grindStroke(el, before, v);
       else if (el.classList.contains('line')) grindLine(el, before, v);
@@ -409,7 +423,7 @@
 
   window.api.onState((s) => {
     state = s;
-    render();
+    scheduleRender();
   });
 
   window.api.getState().then((s) => {
@@ -419,5 +433,5 @@
   });
 
   // Countdowns and "n minutes ago" move without new data.
-  setInterval(render, 30 * 1000);
+  setInterval(scheduleRender, 30 * 1000);
 })();
