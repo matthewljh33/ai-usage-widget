@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  platform: process.platform,
   getState: () => ipcRenderer.invoke('state:get'),
   onState: (cb) => {
     const handler = (_e, state) => cb(state);
@@ -23,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   refresh: () => ipcRenderer.invoke('usage:refresh'),
   openSettings: () => ipcRenderer.invoke('settings:open'),
   openLogs: () => ipcRenderer.invoke('logs:open'),
+  openUpdate: () => ipcRenderer.invoke('update:open'),
   resize: (size) => ipcRenderer.send('widget:resize', size),
   showMenu: () => ipcRenderer.send('widget:menu'),
   setExpanded: (v) => ipcRenderer.send('ui:expanded', v),

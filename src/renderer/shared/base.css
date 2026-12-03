@@ -27,10 +27,10 @@
   --soft: #B5B5BA;
   --warn: #FFB547;
   --danger: #FF5A5F;
-  --sans: 'Geist', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', system-ui, sans-serif;
-  --mono: 'Geist Mono', 'Pretendard', 'Cascadia Mono', Consolas, 'Malgun Gothic', monospace;
+  --sans: 'Geist', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', -apple-system, system-ui, sans-serif;
+  --mono: 'Geist Mono', 'Pretendard', 'Cascadia Mono', Consolas, 'SF Mono', Menlo, 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
   /* Small labels and figures: proportional text, fixed-width digits. */
-  --label: 'Geist', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+  --label: 'Geist', 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }

@@ -1,6 +1,6 @@
 # TO ME
 
-**TO ME** (Token Meter)는 구독 중인 AI(Claude, ChatGPT 등)의 **5시간 한도와 주간 한도**를 화면 맨 위에 작게 보여주는 Windows 위젯입니다. 같은 서비스의 계정을 여러 개 동시에 볼 수 있습니다.
+**TO ME** (Token Meter)는 구독 중인 AI(Claude, ChatGPT 등)의 **5시간 한도와 주간 한도**를 화면 맨 위에 작게 보여주는 Windows·macOS 위젯입니다. 같은 서비스의 계정을 여러 개 동시에 볼 수 있습니다.
 
 ## 기능
 
@@ -10,7 +10,8 @@
 - **이동**: 왼쪽 손잡이를 끌어 옮기고, 화면 맨 위나 가운데에 가까이 가면 붙습니다. 위치는 저장됩니다.
 - **여러 계정**: 같은 서비스의 계정을 여러 개 추가할 수 있고, 계정마다 따로 로그인 상태를 보관합니다. 이름을 비워 두면 로그인 이메일의 앞부분이 이름이 되고, 작은 레이아웃에서는 같은 서비스 계정이 둘 이상일 때 이름의 첫 글자로 구분합니다.
 - **갱신과 알림**: 3, 5(기본), 10, 15, 30분 중 고른 간격으로 갱신하고(상세를 열 때 1분 넘게 지났으면 바로 갱신), 남은 한도가 기준(기본 20%, 5%) 아래로 내려가면 Windows 알림을 띄웁니다. 서비스가 "요청이 너무 많다"(429)고 하면 다음 갱신까지 간격을 두 배씩(최대 1시간) 늘렸다가 성공하면 원래대로 돌아갑니다. 갱신은 사용량 숫자만 읽으므로 AI 사용량(토큰)은 줄지 않습니다.
-- **트레이 아이콘**, Windows 시작 시 자동 실행, 항상 위에 표시
+- **트레이 아이콘**(Mac은 메뉴 막대 아이콘, 옆에 가장 적게 남은 5시간 한도 표시), 시작 시 자동 실행, 항상 위에 표시
+- **새 버전 알림**: 새 버전이 나오면 설정 창과 트레이 메뉴에 "새 버전 있음"이 보이고, 누르면 내려받기 페이지가 열립니다.
 
 모든 수치는 **남은 한도**입니다. 안 썼으면 100%이고 게이지가 꽉 차 있습니다. 색은 평소 흰색이고, 30% 이하로 남으면 주황, 10% 이하면 빨강으로 바뀝니다.
 
@@ -33,7 +34,10 @@ ChatGPT의 5시간/주간 한도는 **Codex 사용량 기준**입니다. 일반 
 
 ## 설치
 
-[Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 `TO-ME-Setup-<버전>.exe`를 내려받아 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
+[Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 내려받습니다.
+
+- **Windows**: `TO-ME-Setup-<버전>.exe`를 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
+- **Mac (베타)** (Apple 실리콘 + Intel, macOS 12 이상): `TO-ME-<버전>-mac.dmg`를 열고 TO ME를 응용 프로그램 폴더로 끌어다 놓습니다. Apple 개발자 서명이 없어 처음 한 번은 **시스템 설정 › 개인정보 보호 및 보안 › "그래도 열기"** 가 필요합니다. [Mac 설치 안내](docs/mac-install.md)를 보세요.
 
 ## 개발
 
@@ -42,6 +46,7 @@ npm install
 npm start          # 위젯 실행
 npm test           # 응답 해석과 설정 저장 테스트
 npm run dist       # Windows 설치 파일 (Windows에서 실행)
+npm run dist:mac   # Mac dmg/zip, Apple 실리콘 + Intel 공용 (Mac에서 실행, ad-hoc 서명)
 ```
 
 ### 구조
@@ -49,7 +54,8 @@ npm run dist       # Windows 설치 파일 (Windows에서 실행)
 ```
 src/main/main.js              창, 트레이, 로그인 창, IPC
 src/main/usage.js             갱신 주기, 실패 시 간격 늘리기, 알림 판단
-src/main/store.js             설정 파일 (%APPDATA%/AI Usage Widget/settings.json, 1.1.0 전 이름의 폴더를 그대로 씀)
+src/main/store.js             설정 파일 (Windows %APPDATA%, Mac ~/Library/Application Support 아래 AI Usage Widget/settings.json, 1.1.0 전 이름의 폴더를 그대로 씀)
+src/main/updates.js           새 버전 확인 (GitHub 최신 릴리스와 비교, 알림만)
 src/main/providers/           서비스별 사용량 가져오기
   normalize.js                서비스 응답 → 공통 형태 { fiveHour, weekly, extras, plan }
 src/renderer/widget/          위젯 화면 (레이아웃 6종)
@@ -69,4 +75,4 @@ src/renderer/settings/        설정 창
 - 글꼴: [Geist, Geist Mono](https://vercel.com/font) (SIL OFL 1.1, `assets/fonts/Geist-OFL.txt`)
 - 한글 글꼴: [Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL 1.1, `assets/fonts/Pretendard-OFL.txt`), 자주 쓰는 한글 2,350자로 줄여서 넣음
 
-로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. 이 앱은 개인 프로젝트이며 Anthropic, OpenAI와 관계가 없고 그 회사들이 만들거나 보증한 앱이 아닙니다. 자세한 내용은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요. macOS는 추후 지원 예정입니다.
+로고 상표는 각 회사의 것이며, 서비스를 구분하는 용도로만 씁니다. 이 앱은 개인 프로젝트이며 Anthropic, OpenAI와 관계가 없고 그 회사들이 만들거나 보증한 앱이 아닙니다. 자세한 내용은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 보세요.

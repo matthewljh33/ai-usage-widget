@@ -3,17 +3,20 @@
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, session, nativeImage, Notification, shell, dialog, clipboard } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, session, nativeImage, Notification, shell, dialog, clipboard, net } = require('electron');
 const { Store, LAYOUTS, SIZES, REFRESH_CHOICES } = require('./store');
 const { UsageManager } = require('./usage');
 const { getProvider, describeProviders, serviceOf, SERVICES } = require('./providers');
 const { cleanLabel, labelTaken, freeLabel, labelFromEmail, sameLogin } = require('./accounts');
 const { chromeUserAgent } = require('./providers/http');
 const { placeWidget, anchorFromBounds } = require('./placement');
+const { checkForUpdate } = require('./updates');
 const log = require('./log');
 
 const ROOT = path.join(__dirname, '..', '..');
 const APP_NAME = 'TO ME';
+const IS_MAC = process.platform === 'darwin';
+const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
 // The app was called "AI Usage Widget" before 1.1.0. Keep its data folder so
 // settings and account logins carry over. Must run before the single-instance lock.
@@ -45,6 +48,9 @@ let opensUpward = false;
 let opensLeft = false;
 let programmaticMove = false;
 let quitting = false;
+// A newer release on GitHub: { version, url, download } or null.
+let update = null;
+let updateNotified = null;
 // Accounts added in this run that have not reported their login email yet. Only these are
 // checked for "already added", so older duplicates are never removed behind the user's back.
 const freshAccounts = new Set();
@@ -55,7 +61,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => showWidget());
 }
 
-app.setAppUserModelId('com.matthewljh33.aiusagewidget');
+if (process.platform === 'win32') app.setAppUserModelId('com.matthewljh33.aiusagewidget');
 
 // ---------- sessions ----------
 
@@ -90,6 +96,9 @@ function publicState() {
     usage: usage ? usage.snapshot() : {},
     providers: describeProviders(),
     services: SERVICES,
+    platform: process.platform,
+    version: app.getVersion(),
+    update,
     now: Date.now()
   };
 }
@@ -100,6 +109,7 @@ function broadcast() {
     if (win && !win.isDestroyed()) win.webContents.send('state', state);
   }
   updateTrayTooltip(state);
+  updateTrayTitle(state);
 }
 
 // ---------- widget window ----------
@@ -190,6 +200,8 @@ function createWidget() {
     skipTaskbar: true,
     hasShadow: false,
     show: false,
+    // macOS: the first click on the widget acts, instead of only bringing TO ME forward.
+    acceptFirstMouse: true,
     alwaysOnTop: s.ui.alwaysOnTop,
     title: APP_NAME,
     webPreferences: {
@@ -200,6 +212,10 @@ function createWidget() {
     }
   });
   if (s.ui.alwaysOnTop) widget.setAlwaysOnTop(true, 'floating');
+  if (IS_MAC) {
+    // Stay on every Space and over full-screen apps, like a menu bar item would.
+    widget.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  }
   widget.loadFile(path.join(ROOT, 'src', 'renderer', 'widget', 'index.html'));
   widget.webContents.on('did-finish-load', () => {
     widget.webContents.setZoomFactor(zoomFactor());
@@ -242,8 +258,9 @@ function widgetMenu() {
       submenu: SIZES.map((id) => ({ label: SIZE_LABELS[id], type: 'radio', checked: s.ui.size === id, click: () => updateSettings({ ui: { size: id } }) }))
     },
     { label: '항상 위에 표시', type: 'checkbox', checked: s.ui.alwaysOnTop, click: (item) => updateSettings({ ui: { alwaysOnTop: item.checked } }) },
-    { label: '화면 위쪽 가운데로', click: () => { store.update({ ui: { position: null } }); applyWidgetBounds(); } },
+    { label: IS_MAC ? '메뉴 막대 아래 가운데로' : '화면 위쪽 가운데로', click: () => { store.update({ ui: { position: null } }); applyWidgetBounds(); } },
     { type: 'separator' },
+    ...updateMenuItems(),
     { label: '설정…', click: openSettings },
     { label: '위젯 숨기기', click: () => widget && widget.hide() },
     { label: '종료', click: quit }
@@ -254,6 +271,7 @@ function widgetMenu() {
 
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) {
+    if (IS_MAC) app.focus({ steal: true });
     settingsWin.show();
     settingsWin.focus();
     return;
@@ -275,7 +293,20 @@ function openSettings() {
     }
   });
   settingsWin.loadFile(path.join(ROOT, 'src', 'renderer', 'settings', 'index.html'));
-  settingsWin.on('closed', () => { settingsWin = null; });
+  settingsWin.on('closed', () => { settingsWin = null; syncDock(); });
+  syncDock();
+  if (IS_MAC) app.focus({ steal: true });
+}
+
+/**
+ * macOS: TO ME lives in the menu bar with no Dock icon (LSUIElement). While the settings
+ * or a login window is open it gets one, so the window can be found with Cmd+Tab.
+ */
+function syncDock() {
+  if (!IS_MAC || !app.dock) return;
+  const open = (settingsWin && !settingsWin.isDestroyed()) || [...loginWindows.values()].some((w) => !w.isDestroyed());
+  if (open) app.dock.show().catch(() => {});
+  else app.dock.hide();
 }
 
 // ---------- login windows ----------
@@ -301,8 +332,8 @@ function loginErrorPage({ providerName, loginUrl, code, desc }) {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const logDir = log.dir() || '';
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(providerName)} 로그인</title>
-<style>body{font:14px/1.6 "Segoe UI","Malgun Gothic",sans-serif;margin:0;padding:40px 32px;color:#1b1b1d;background:#fff}
-h1{font-size:18px;margin:0 0 12px}p{margin:0 0 12px}code{font:12px Consolas,monospace;background:#f2f2f4;padding:2px 6px;border-radius:4px;word-break:break-all}
+<style>body{font:14px/1.6 -apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;margin:0;padding:40px 32px;color:#1b1b1d;background:#fff}
+h1{font-size:18px;margin:0 0 12px}p{margin:0 0 12px}code{font:12px Menlo,Consolas,monospace;background:#f2f2f4;padding:2px 6px;border-radius:4px;word-break:break-all}
 a.btn{display:inline-block;margin:8px 8px 0 0;padding:8px 14px;border-radius:8px;background:#1b1b1d;color:#fff;text-decoration:none}
 a.btn.ghost{background:#eee;color:#1b1b1d}.small{font-size:12px;color:#666;margin-top:24px}</style></head>
 <body><h1>${esc(providerName)} 로그인 페이지를 열지 못했습니다</h1>
@@ -330,6 +361,7 @@ function bringLoginToFront(win) {
     height
   });
   if (win.isMinimized()) win.restore();
+  if (IS_MAC) app.focus({ steal: true });
   win.show();
   // Windows can refuse to raise a new window over the active one; a brief always-on-top fixes that.
   win.setAlwaysOnTop(true);
@@ -370,6 +402,7 @@ function openLogin(accountId) {
     webPreferences: { session: ses, contextIsolation: true, sandbox: true }
   });
   loginWindows.set(accountId, win);
+  syncDock();
   bringLoginToFront(win);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -419,6 +452,7 @@ function openLogin(accountId) {
   win.on('closed', () => {
     clearInterval(poll);
     loginWindows.delete(accountId);
+    syncDock();
     log.info('login: window closed', provider.id, closing ? '(signed in)' : '(not signed in)');
     const acc = store.get().accounts.find((a) => a.id === accountId);
     if (acc) usage.refreshAccount(acc);
@@ -607,17 +641,104 @@ function saveMeta(id, meta) {
 
 // ---------- tray and notifications ----------
 
-function createTray() {
-  const icon = nativeImage.createFromPath(path.join(ASSETS, 'tray.png'));
-  tray = new Tray(icon);
-  tray.setToolTip(`${APP_NAME} · Token Meter`);
-  tray.on('click', toggleWidget);
-  tray.setContextMenu(Menu.buildFromTemplate([
+function updateMenuItems() {
+  if (!update) return [];
+  return [
+    { label: `새 버전 있음 (v${update.version}) · 받기…`, click: openUpdate },
+    { type: 'separator' }
+  ];
+}
+
+function trayMenu() {
+  return Menu.buildFromTemplate([
+    ...updateMenuItems(),
     { label: '위젯 보이기/숨기기', click: toggleWidget },
     { label: '설정…', click: openSettings },
     { label: '로그 폴더 열기', click: openLogFolder },
     { type: 'separator' },
-    { label: '종료', click: quit }
+    { label: IS_MAC ? 'TO ME 종료' : '종료', accelerator: IS_MAC ? 'Command+Q' : undefined, click: quit }
+  ]);
+}
+
+function createTray() {
+  // macOS draws "…Template" images in the menu bar's own colour (light or dark).
+  const icon = nativeImage.createFromPath(path.join(ASSETS, IS_MAC ? 'trayTemplate.png' : 'tray.png'));
+  if (IS_MAC) icon.setTemplateImage(true);
+  tray = new Tray(icon);
+  tray.setToolTip(`${APP_NAME} · Token Meter`);
+  if (IS_MAC) {
+    // A context menu set with setContextMenu would swallow the left click on macOS.
+    tray.on('click', (e) => { if (e.ctrlKey) tray.popUpContextMenu(trayMenu()); else toggleWidget(); });
+    tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
+  } else {
+    tray.on('click', toggleWidget);
+    tray.setContextMenu(trayMenu());
+  }
+}
+
+/** macOS: the lowest 5-hour remaining % of the enabled accounts, next to the menu bar icon. */
+function updateTrayTitle(state) {
+  if (!tray || !IS_MAC) return;
+  let lowest = null;
+  if (state.settings.ui.menuBarPercent) {
+    for (const a of state.accounts) {
+      const u = a.enabled && state.usage[a.id] && state.usage[a.id].usage;
+      if (!u || !u.fiveHour) continue;
+      const left = Math.max(0, Math.round(100 - u.fiveHour.usedPercent));
+      if (lowest === null || left < lowest) lowest = left;
+    }
+  }
+  tray.setTitle(lowest === null ? '' : `${lowest}%`, { fontType: 'monospacedDigit' });
+}
+
+// ---------- new version check ----------
+
+/** Opens the release page: it has the download and, for the Mac, the first-launch steps. */
+function openUpdate() {
+  if (update) shell.openExternal(update.url);
+}
+
+async function checkUpdates() {
+  try {
+    const found = await checkForUpdate({ fetch: (url, opts) => net.fetch(url, opts), currentVersion: app.getVersion(), platform: process.platform });
+    const changed = (found && found.version) !== (update && update.version);
+    update = found;
+    if (!changed) return;
+    log.info('update:', found ? `v${found.version} available` : 'none');
+    if (tray && !IS_MAC) tray.setContextMenu(trayMenu());
+    broadcast();
+    if (found && updateNotified !== found.version && Notification.isSupported()) {
+      updateNotified = found.version;
+      const n = new Notification({ title: `${APP_NAME} 새 버전 v${found.version}`, body: '눌러서 내려받기 페이지를 엽니다.', icon: path.join(ASSETS, 'icon.png') });
+      n.on('click', openUpdate);
+      n.show();
+    }
+  } catch (err) {
+    log.warn('update check failed', err.message || err);
+  }
+}
+
+// ---------- macOS app menu ----------
+
+/** Without an app menu, Cmd+C / Cmd+V / Cmd+Q do nothing in the login and settings windows. */
+function setAppMenu() {
+  if (!IS_MAC) return;
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {
+      label: APP_NAME,
+      submenu: [
+        { role: 'about', label: `${APP_NAME} 정보` },
+        { type: 'separator' },
+        { label: '설정…', accelerator: 'Command+,', click: openSettings },
+        { type: 'separator' },
+        { role: 'hide', label: `${APP_NAME} 가리기` },
+        { role: 'hideOthers', label: '기타 가리기' },
+        { type: 'separator' },
+        { label: `${APP_NAME} 종료`, accelerator: 'Command+Q', click: quit }
+      ]
+    },
+    { role: 'editMenu', label: '편집' },
+    { role: 'windowMenu', label: '윈도우' }
   ]));
 }
 
@@ -669,6 +790,7 @@ function registerIpc() {
   ipcMain.handle('usage:refresh', () => usage.refreshAll());
   ipcMain.handle('settings:open', () => openSettings());
   ipcMain.handle('logs:open', () => openLogFolder());
+  ipcMain.handle('update:open', () => openUpdate());
   ipcMain.on('widget:resize', (_e, size) => {
     if (!size || !Number.isFinite(size.width) || !Number.isFinite(size.height)) return;
     lastContentSize = {
@@ -701,6 +823,8 @@ app.whenReady().then(() => {
   });
   usage.on('change', broadcast);
   usage.on('alert', notify);
+  if (IS_MAC && app.dock) app.dock.hide();
+  setAppMenu();
   registerIpc();
   createTray();
   createWidget();
@@ -710,6 +834,13 @@ app.whenReady().then(() => {
   // The executable's name changed with the rename; point the login item at the current one.
   if (store.get().launchAtLogin) applyLoginItem(true);
   if (store.get().accounts.length === 0) openSettings();
+  setTimeout(checkUpdates, 15 * 1000);
+  setInterval(checkUpdates, UPDATE_CHECK_MS);
+});
+
+// macOS: opening the app again from Finder or Launchpad brings the widget back.
+app.on('activate', () => {
+  if (store) showWidget();
 });
 
 app.on('window-all-closed', (e) => {
