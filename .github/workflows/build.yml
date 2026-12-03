@@ -55,7 +55,9 @@ jobs:
       - run: npm ci
       - run: npm run dist:mac
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Ad-hoc signing needs no certificate or secret, so it is safe on PR builds too
+          # (electron-builder skips signing on PRs unless told otherwise).
+          CSC_FOR_PULL_REQUEST: 'true'
       - name: Check the app (both CPU types, ad-hoc signature intact)
         run: |
           APP="$(ls -d dist/mac-universal/*.app | head -1)"
