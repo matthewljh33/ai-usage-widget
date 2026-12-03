@@ -37,7 +37,7 @@ ChatGPT의 5시간/주간 한도는 **Codex 사용량 기준**입니다. 일반 
 [Releases](https://github.com/matthewljh33/ai-usage-widget/releases/latest)에서 내려받습니다.
 
 - **Windows**: `TO-ME-Setup-<버전>.exe`를 실행합니다. 코드 서명이 없어서 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다("추가 정보 → 실행").
-- **Mac** (Apple 실리콘 + Intel, macOS 12 이상): `TO-ME-<버전>-mac.dmg`를 열고 TO ME를 응용 프로그램 폴더로 끌어다 놓습니다. Apple 개발자 서명이 없어 처음 한 번은 **시스템 설정 › 개인정보 보호 및 보안 › "그래도 열기"** 가 필요합니다. [Mac 설치 안내](docs/mac-install.md)를 보세요.
+- **Mac (베타)** (Apple 실리콘 + Intel, macOS 12 이상): `TO-ME-<버전>-mac.dmg`를 열고 TO ME를 응용 프로그램 폴더로 끌어다 놓습니다. Apple 개발자 서명이 없어 처음 한 번은 **시스템 설정 › 개인정보 보호 및 보안 › "그래도 열기"** 가 필요합니다. [Mac 설치 안내](docs/mac-install.md)를 보세요.
 
 ## 개발
 
