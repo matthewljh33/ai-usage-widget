@@ -29,6 +29,11 @@ section > h2 { margin-bottom: 0; }
 .acc .status.err { color: #FF7B7F; }
 .acc .btns { display: flex; gap: 6px; align-items: center; }
 
+.ver { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.update { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px; background: var(--bg-2); font-size: 13px; }
+.update[hidden] { display: none; }
+.update b { font-family: var(--mono); font-weight: 500; }
+
 .add { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 520px) { .grid { grid-template-columns: minmax(0, 1fr); } }
@@ -40,6 +45,7 @@ select, input:not([type]), input[type="text"] {
 }
 select:focus, input:focus { outline: 2px solid rgba(255, 255, 255, 0.25); outline-offset: 1px; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+.check[hidden] { display: none; }
 .check input { width: 16px; height: 16px; accent-color: #F2F2F2; }
 
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 36px; }

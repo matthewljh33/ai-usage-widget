@@ -30,9 +30,11 @@ function parseRetryAfter(value, now = Date.now()) {
   return Number.isFinite(t) ? Math.max(0, t - now) : 0;
 }
 
-function chromeUserAgent() {
+/** A desktop Chrome user agent for this OS (Chrome on a Mac still says "Intel Mac OS X 10_15_7"). */
+function chromeUserAgent(platform = process.platform) {
   const chrome = (process.versions && process.versions.chrome) || '140.0.0.0';
-  return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chrome} Safari/537.36`;
+  const os = platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : 'Windows NT 10.0; Win64; x64';
+  return `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chrome} Safari/537.36`;
 }
 
 function parseJson(text, url) {

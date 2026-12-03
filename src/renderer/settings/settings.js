@@ -8,6 +8,25 @@
   let pendingDelete = null;
   let service = 'claude';
   let noticeTimer = null;
+  const isMac = window.api.platform === 'darwin';
+  const here = isMac ? '이 Mac' : '이 PC';
+  const hereShort = isMac ? 'Mac' : 'PC';
+
+  /** Words that differ between Windows and macOS. */
+  function applyPlatformText() {
+    const words = {
+      here,
+      'here-short': hereShort,
+      notify: isMac ? '알림' : 'Windows 알림',
+      autostart: isMac ? 'Mac에 로그인하면 자동 실행' : 'Windows 시작 시 자동 실행'
+    };
+    document.querySelectorAll('[data-text]').forEach((el) => { el.textContent = words[el.dataset.text]; });
+    document.querySelectorAll('[data-os]').forEach((el) => { el.hidden = el.dataset.os !== window.api.platform; });
+    if (isMac) {
+      $('move-hint').textContent = '위젯 왼쪽 손잡이를 끌어 옮길 수 있고, 메뉴 막대 바로 아래에 가까이 가면 붙습니다. 메뉴 막대의 TO ME 아이콘을 누르면 위젯을 숨기거나 다시 보이고, 오른쪽 클릭하면 메뉴가 열립니다. 위젯을 오른쪽 클릭하면 레이아웃과 크기를 바로 바꿀 수 있습니다.';
+    }
+  }
+  applyPlatformText();
 
   function errText(err) {
     return String((err && err.message) || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
@@ -48,7 +67,7 @@
     list.innerHTML = state.accounts.map((a, i) => {
       const st = statusText(a);
       const plan = a.plan ? ` · ${F.esc(a.plan)}` : '';
-      const kind = a.providerKind === 'local' ? ' · PC에서 가져옴' : '';
+      const kind = a.providerKind === 'local' ? ` · ${hereShort}에서 가져옴` : '';
       const loginBtn = `<button type="button" class="btn small" data-act="login" data-id="${a.id}">${a.providerKind === 'web' ? '로그인' : '로그인 방법'}</button>`;
       const del = pendingDelete === a.id ? '정말 삭제' : '삭제';
       return `<li class="acc${a.enabled ? '' : ' off'}">
@@ -91,8 +110,8 @@
     } else {
       btn.hidden = false;
       btn.disabled = !imp.available;
-      btn.textContent = imp.importLabel + (imp.available ? '' : ' (이 PC에서 찾지 못함)');
-      btn.title = imp.available ? '' : `이 PC에서 ${imp.id === 'codex-cli' ? 'codex login' : 'claude 실행 후 /login'}으로 먼저 로그인해 주세요`;
+      btn.textContent = imp.importLabel + (imp.available ? '' : ` (${here}에서 찾지 못함)`);
+      btn.title = imp.available ? '' : `${here}에서 ${imp.id === 'codex-cli' ? 'codex login' : 'claude 실행 후 /login'}으로 먼저 로그인해 주세요`;
     }
     updateHint();
   }
@@ -137,6 +156,10 @@
     $('motion').checked = s.ui.motion !== false;
     $('alerts').checked = s.alerts.enabled;
     $('login-start').checked = s.launchAtLogin;
+    $('menubar-percent').checked = s.ui.menuBarPercent !== false;
+    $('version').textContent = state.version ? 'v' + state.version : '';
+    $('update').hidden = !state.update;
+    if (state.update) $('update-ver').textContent = 'v' + state.update.version;
     if (document.activeElement !== $('refresh')) {
       $('refresh').innerHTML = state.choices.refresh.map((m) => `<option value="${m}" ${m === s.refreshMinutes ? 'selected' : ''}>${m}분마다${m === 5 ? ' (추천)' : ''}</option>`).join('');
     }
@@ -222,6 +245,8 @@
     window.api.updateSettings({ alerts: { thresholds: nums.length ? nums : [80, 95] } });
   });
   $('open-logs').addEventListener('click', () => window.api.openLogs());
+  $('update-open').addEventListener('click', () => window.api.openUpdate());
+  $('menubar-percent').addEventListener('change', (e) => window.api.updateSettings({ ui: { menuBarPercent: e.target.checked } }));
   $('login-start').addEventListener('change', (e) => window.api.updateSettings({ launchAtLogin: e.target.checked }));
 
   window.api.onState((s) => { state = s; render(); });

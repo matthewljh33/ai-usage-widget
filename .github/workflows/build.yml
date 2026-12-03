@@ -41,10 +41,43 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
+  mac:
+    # One universal app (Apple Silicon + Intel), ad-hoc signed: there is no Apple
+    # Developer certificate, so it is not notarized (see docs/mac-install.md).
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the app (both CPU types, ad-hoc signature intact)
+        run: |
+          APP="$(ls -d dist/mac-universal/*.app | head -1)"
+          lipo -archs "$APP/Contents/MacOS/TO ME"
+          lipo -archs "$APP/Contents/MacOS/TO ME" | grep -q x86_64
+          lipo -archs "$APP/Contents/MacOS/TO ME" | grep -q arm64
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Signature|Identifier"
+          /usr/libexec/PlistBuddy -c "Print :LSUIElement" "$APP/Contents/Info.plist"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TO-ME-mac
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+
   release:
     # Publishes a release for the version in package.json the first time that
     # version reaches main (or when a v* tag is pushed). Existing releases are left alone.
-    needs: windows
+    needs: [windows, mac]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
@@ -54,6 +87,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: TO-ME-Setup
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: TO-ME-mac
           path: dist
       - name: Publish GitHub release
         env:
@@ -66,4 +103,4 @@ jobs:
           fi
           notes="docs/releases/${TAG}.md"
           if [ ! -f "$notes" ]; then echo "Missing $notes" >&2; exit 1; fi
-          gh release create "$TAG" dist/*.exe --target "$GITHUB_SHA" --title "TO ME ${TAG}" --notes-file "$notes"
+          gh release create "$TAG" dist/*.exe dist/*.dmg dist/*.zip --target "$GITHUB_SHA" --title "TO ME ${TAG}" --notes-file "$notes"

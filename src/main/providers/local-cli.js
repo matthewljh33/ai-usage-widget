@@ -1,11 +1,12 @@
 'use strict';
 
 /**
- * Providers that reuse a login already on this PC: Claude Code and Codex CLI.
+ * Providers that reuse a login already on this computer: Claude Code and Codex CLI.
  * They see only the one account each CLI is signed in to.
  */
 
 const fs = require('fs');
+const { execFile } = require('child_process');
 const os = require('os');
 const path = require('path');
 const { fromClaude, fromCodex, prettyPlan } = require('./normalize');
@@ -19,10 +20,41 @@ function readJson(file) {
   }
 }
 
-function claudeCredentials() {
-  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) return { accessToken: process.env.CLAUDE_CODE_OAUTH_TOKEN };
+const IS_MAC = process.platform === 'darwin';
+// Words that differ between Windows and macOS in the guides below.
+const HERE = IS_MAC ? '이 Mac' : '이 PC';
+const TERMINAL = IS_MAC ? '터미널' : '명령 프롬프트';
+const OPEN_TERMINAL = IS_MAC
+  ? '1. 터미널을 엽니다 (Spotlight에서 "터미널" 검색, 또는 응용 프로그램 > 유틸리티).'
+  : '1. 명령 프롬프트(cmd)나 PowerShell을 엽니다.';
+
+function claudeCredentialsFile() {
   const json = readJson(path.join(os.homedir(), '.claude', '.credentials.json'));
   return json && json.claudeAiOauth ? json.claudeAiOauth : null;
+}
+
+/**
+ * On macOS, Claude Code keeps its login in the Keychain item "Claude Code-credentials"
+ * (written with /usr/bin/security, so reading it the same way asks nothing).
+ */
+function claudeKeychain() {
+  if (!IS_MAC) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    execFile('/usr/bin/security', ['find-generic-password', '-s', 'Claude Code-credentials', '-w'], { timeout: 5000 }, (err, stdout) => {
+      if (err) return resolve(null);
+      try {
+        const json = JSON.parse(String(stdout).trim());
+        resolve(json && json.claudeAiOauth ? json.claudeAiOauth : null);
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+async function claudeCredentials() {
+  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) return { accessToken: process.env.CLAUDE_CODE_OAUTH_TOKEN };
+  return claudeCredentialsFile() || (await claudeKeychain());
 }
 
 /** Email of the Claude Code login, from ~/.claude.json (not in the credentials file). */
@@ -58,14 +90,14 @@ const claudeCode = {
   kind: 'local',
   // api.anthropic.com/api/oauth/usage answers 429 quickly; never ask more often than this.
   minRefreshMinutes: 5,
-  importLabel: '이 PC에 로그인된 Claude Code 계정 가져오기',
+  importLabel: `${HERE}에 로그인된 Claude Code 계정 가져오기`,
   description: 'Claude Code(CLI) 로그인 읽기 · 로그인 창 없음',
   loginGuide: {
     title: 'Claude Code에서 로그인해 주세요',
     command: 'claude',
     steps: [
-      '이 계정은 로그인 창을 쓰지 않고, 이 PC의 Claude Code 로그인 정보를 그대로 읽습니다.',
-      '1. 명령 프롬프트(cmd)나 PowerShell을 엽니다.',
+      `이 계정은 로그인 창을 쓰지 않고, ${HERE}의 Claude Code 로그인 정보를 그대로 읽습니다.`,
+      OPEN_TERMINAL,
       '2. claude 를 입력해 실행합니다. 로그인이 안 되어 있으면 /login 을 입력해 로그인합니다.',
       '3. 로그인이 끝나면 아래 "다시 불러오기"를 누릅니다.',
       '',
@@ -75,14 +107,17 @@ const claudeCode = {
   },
 
   detect() {
-    return Boolean(claudeCredentials());
+    if (process.env.CLAUDE_CODE_OAUTH_TOKEN || claudeCredentialsFile()) return true;
+    // The Keychain is not read just to draw the settings window; a Claude Code
+    // login also leaves the account in ~/.claude.json.
+    return IS_MAC && Boolean(claudeCodeEmail());
   },
 
   async fetchUsage() {
-    const cred = claudeCredentials();
-    if (!cred || !cred.accessToken) throw new AuthError('Claude Code 로그인 정보가 없습니다. 명령 프롬프트에서 claude 실행 후 /login');
+    const cred = await claudeCredentials();
+    if (!cred || !cred.accessToken) throw new AuthError(`Claude Code 로그인 정보가 없습니다. ${TERMINAL}에서 claude 실행 후 /login`);
     if (cred.expiresAt && Number(cred.expiresAt) < Date.now()) {
-      throw new AuthError('Claude Code 로그인이 만료되었습니다. 명령 프롬프트에서 claude 를 한 번 실행해 주세요');
+      throw new AuthError(`Claude Code 로그인이 만료되었습니다. ${TERMINAL}에서 claude 를 한 번 실행해 주세요`);
     }
     const json = await bearerFetchJson('https://api.anthropic.com/api/oauth/usage', cred.accessToken, {
       'anthropic-beta': 'oauth-2025-04-20'
@@ -99,14 +134,14 @@ const codexCli = {
   service: 'chatgpt',
   logo: 'openai',
   kind: 'local',
-  importLabel: '이 PC에 로그인된 Codex 계정 가져오기',
+  importLabel: `${HERE}에 로그인된 Codex 계정 가져오기`,
   description: 'Codex CLI 로그인 읽기 · 로그인 창 없음',
   loginGuide: {
     title: 'Codex CLI에서 로그인해 주세요',
     command: 'codex login',
     steps: [
-      '이 계정은 로그인 창을 쓰지 않고, 이 PC의 Codex CLI 로그인 정보를 그대로 읽습니다.',
-      '1. 명령 프롬프트(cmd)나 PowerShell을 엽니다.',
+      `이 계정은 로그인 창을 쓰지 않고, ${HERE}의 Codex CLI 로그인 정보를 그대로 읽습니다.`,
+      OPEN_TERMINAL,
       '2. codex login 을 입력해 ChatGPT 계정으로 로그인합니다.',
       '3. 로그인이 끝나면 아래 "다시 불러오기"를 누릅니다.',
       '',
@@ -120,7 +155,7 @@ const codexCli = {
 
   async fetchUsage() {
     const tokens = codexAuth();
-    if (!tokens) throw new AuthError('Codex CLI 로그인 정보가 없습니다. 명령 프롬프트에서 codex login');
+    if (!tokens) throw new AuthError(`Codex CLI 로그인 정보가 없습니다. ${TERMINAL}에서 codex login`);
     const headers = {};
     if (tokens.account_id) headers['ChatGPT-Account-Id'] = tokens.account_id;
     const json = await bearerFetchJson('https://chatgpt.com/backend-api/wham/usage', tokens.access_token, headers);

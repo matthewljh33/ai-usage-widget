@@ -1,8 +1,8 @@
 {
   "name": "ai-usage-widget",
   "productName": "TO ME",
-  "version": "1.3.0",
-  "description": "TO ME (Token Meter): 구독 중인 AI의 5시간/주간 사용 한도를 화면 상단에 보여주는 Windows 위젯",
+  "version": "1.4.0",
+  "description": "TO ME (Token Meter): 구독 중인 AI의 5시간/주간 사용 한도를 화면 상단에 보여주는 Windows·macOS 위젯",
   "main": "src/main/main.js",
   "author": "matthewljh33",
   "license": "UNLICENSED",
@@ -11,7 +11,8 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
     "check": "node --check src/main/main.js && node --check src/preload/preload.js",
-    "dist": "electron-builder --win --publish never"
+    "dist": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --universal --publish never"
   },
   "devDependencies": {
     "electron": "^45.0.0",
@@ -39,6 +40,37 @@
       "createDesktopShortcut": true,
       "shortcutName": "TO ME",
       "artifactName": "TO-ME-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "notarize": false,
+      "minimumSystemVersion": "12.0",
+      "extendInfo": {
+        "LSUIElement": true
+      },
+      "artifactName": "TO-ME-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "title": "TO ME ${version}",
+      "artifactName": "TO-ME-${version}-mac.${ext}"
     }
   }
 }

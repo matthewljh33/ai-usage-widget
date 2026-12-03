@@ -11,7 +11,13 @@
 <main class="wrap">
   <header class="top">
     <h1><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>설정</h1>
+    <span class="ver" id="version"></span>
   </header>
+
+  <div class="update" id="update" hidden>
+    <span><b id="update-ver"></b> 새 버전이 있어요.</span>
+    <button type="button" class="btn small primary" id="update-open">내려받기</button>
+  </div>
 
   <section>
     <h2>계정</h2>
@@ -46,7 +52,8 @@
     </div>
     <label class="check"><input type="checkbox" id="ontop"> 항상 다른 창 위에 표시</label>
     <label class="check"><input type="checkbox" id="motion"> 움직임 효과 (토큰이 줄 때 게이지가 갈리는 모션)</label>
-    <p class="hint">위젯 왼쪽 손잡이를 끌어 옮길 수 있고, 화면 맨 위에 가까이 가면 붙습니다. 위젯을 오른쪽 클릭하면 레이아웃과 크기를 바로 바꿀 수 있습니다.</p>
+    <label class="check" data-os="darwin" hidden><input type="checkbox" id="menubar-percent"> 메뉴 막대 아이콘 옆에 5시간 남은 한도 표시 (계정 중 가장 적은 값)</label>
+    <p class="hint" id="move-hint">위젯 왼쪽 손잡이를 끌어 옮길 수 있고, 화면 맨 위에 가까이 가면 붙습니다. 위젯을 오른쪽 클릭하면 레이아웃과 크기를 바로 바꿀 수 있습니다.</p>
   </section>
 
   <section>
@@ -57,7 +64,7 @@
         <input id="thresholds" placeholder="20, 5">
       </label>
     </div>
-    <label class="check"><input type="checkbox" id="alerts"> 남은 한도가 기준 아래로 내려가면 Windows 알림</label>
+    <label class="check"><input type="checkbox" id="alerts"> 남은 한도가 기준 아래로 내려가면 <span data-text="notify">Windows 알림</span></label>
   </section>
 
   <section>
@@ -68,13 +75,13 @@
         <select id="refresh"></select>
       </label>
     </div>
-    <p class="hint">갱신해도 Claude나 ChatGPT의 사용량은 줄지 않습니다. 너무 자주 물어보면 서비스가 잠시 응답을 막기 때문에, 막히면 다음 갱신까지 기다리는 시간을 두 배씩 늘렸다가 성공하면 원래 간격으로 돌아옵니다. PC에서 가져온 Claude Code 계정은 최소 5분 간격입니다.</p>
-    <label class="check"><input type="checkbox" id="login-start"> Windows 시작 시 자동 실행</label>
+    <p class="hint">갱신해도 Claude나 ChatGPT의 사용량은 줄지 않습니다. 너무 자주 물어보면 서비스가 잠시 응답을 막기 때문에, 막히면 다음 갱신까지 기다리는 시간을 두 배씩 늘렸다가 성공하면 원래 간격으로 돌아옵니다. <span data-text="here-short">PC</span>에서 가져온 Claude Code 계정은 최소 5분 간격입니다.</p>
+    <label class="check"><input type="checkbox" id="login-start"> <span data-text="autostart">Windows 시작 시 자동 실행</span></label>
     <p class="hint">문제가 생기면 <button type="button" class="btn small" id="open-logs">로그 폴더 열기</button> 를 눌러 main.log 파일을 보내 주세요.</p>
   </section>
 
   <footer class="foot">
-    사용량은 각 서비스의 웹사이트가 쓰는 비공식 경로로 읽어옵니다. 로그인 정보는 이 PC에만 저장되고 다른 곳으로 보내지 않습니다.
+    사용량은 각 서비스의 웹사이트가 쓰는 비공식 경로로 읽어옵니다. 로그인 정보는 <span data-text="here">이 PC</span>에만 저장되고 다른 곳으로 보내지 않습니다.
   </footer>
 </main>
 <script src="../shared/logos.js"></script>
