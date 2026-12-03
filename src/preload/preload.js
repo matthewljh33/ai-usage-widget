@@ -9,6 +9,11 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('state', handler);
     return () => ipcRenderer.removeListener('state', handler);
   },
+  onNotice: (cb) => {
+    const handler = (_e, text) => cb(text);
+    ipcRenderer.on('notice', handler);
+    return () => ipcRenderer.removeListener('notice', handler);
+  },
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   addAccount: (payload) => ipcRenderer.invoke('accounts:add', payload),
   updateAccount: (payload) => ipcRenderer.invoke('accounts:update', payload),

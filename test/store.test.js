@@ -12,6 +12,8 @@ test('sanitize fills defaults and rejects bad values', () => {
   assert.equal(s.ui.layout, 'bar');
   assert.equal(s.ui.size, 'm');
   assert.equal(s.refreshMinutes, 5);
+  assert.equal(sanitize({ refreshMinutes: 1 }).refreshMinutes, 5);
+  assert.equal(sanitize({ refreshMinutes: 3 }).refreshMinutes, 3);
   assert.equal(s.accounts.length, 1);
   assert.equal(s.accounts[0].enabled, true);
   assert.deepEqual(s.alerts.thresholds, [80, 95]);

@@ -218,3 +218,11 @@ small.pc { font-size: 0.78em; opacity: 0.7; margin-left: 1px; }
   0% { transform: scaleX(1); filter: brightness(1.5); }
   100% { transform: scaleX(0); filter: brightness(1); }
 }
+
+/* First letter of the account name, shown in the small layouts when one service has
+   several accounts. */
+.ini { font-family: var(--mono); font-size: 10px; font-weight: 600; line-height: 1; color: var(--soft, #A1A1A6); margin-left: -4px; }
+.numbers .n .ini { margin-left: -2px; }
+.dlogo { display: inline-flex; align-items: center; gap: 4px; }
+.dlogo .ini { margin-left: 0; }
+.tile .ini.badge { position: absolute; right: -3px; bottom: -3px; min-width: 13px; height: 13px; padding: 0 2px; margin: 0; border-radius: 5px; background: #2A2A2D; color: #F2F2F2; font-size: 8.5px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px #0E0E0F; }

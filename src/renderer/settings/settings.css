@@ -54,3 +54,12 @@ select:focus, input:focus { outline: 2px solid rgba(255, 255, 255, 0.25); outlin
 .btn.small { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
 .btn.danger:hover { border-color: rgba(255, 90, 95, 0.6); color: #FF7B7F; }
 .icon-btn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Service picker: logo + name. Pressed stays dark so the white OpenAI mark stays visible. */
+.seg.svc { min-width: 230px; }
+.seg.svc button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.seg.svc button[aria-pressed="true"] { background: #2A2A2D; color: var(--text); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.hint.import { margin-top: -6px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:hover:not(:disabled) { color: var(--text); }
+.linkbtn:disabled { cursor: default; text-decoration: none; opacity: 0.7; }

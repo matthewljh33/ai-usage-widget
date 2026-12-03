@@ -13,11 +13,21 @@ class AuthError extends Error {
 }
 
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, retryAfterMs) {
     super(message || `요청 실패 (HTTP ${status})`);
     this.name = 'HttpError';
     this.status = status;
+    this.retryAfterMs = retryAfterMs || 0;
   }
+}
+
+/** Retry-After is seconds or an HTTP date. */
+function parseRetryAfter(value, now = Date.now()) {
+  if (!value) return 0;
+  const secs = Number(value);
+  if (Number.isFinite(secs)) return Math.max(0, secs * 1000);
+  const t = Date.parse(value);
+  return Number.isFinite(t) ? Math.max(0, t - now) : 0;
 }
 
 function chromeUserAgent() {
@@ -34,9 +44,12 @@ function parseJson(text, url) {
   }
 }
 
-function check(status, text, url) {
+function check(status, text, url, headers) {
   if (status === 401 || status === 403) throw new AuthError();
-  if (status === 429) throw new HttpError(429, '요청이 너무 많습니다. 잠시 후 다시 시도합니다');
+  if (status === 429) {
+    const ra = headers && typeof headers.get === 'function' ? parseRetryAfter(headers.get('retry-after')) : 0;
+    throw new HttpError(429, '요청이 너무 많아 잠시 쉬는 중', ra);
+  }
   if (status < 200 || status >= 300) throw new HttpError(status);
   return parseJson(text, url);
 }
@@ -50,7 +63,7 @@ async function sessionFetchJson(ses, url, headers = {}) {
     headers: Object.assign({ Accept: 'application/json', Referer: origin + '/', 'User-Agent': chromeUserAgent() }, headers)
   });
   const text = await res.text();
-  return check(res.status, text, url);
+  return check(res.status, text, url, res.headers);
 }
 
 /**
@@ -98,7 +111,7 @@ async function bearerFetchJson(url, token, headers = {}) {
     headers: Object.assign({ Accept: 'application/json', Authorization: `Bearer ${token}` }, headers)
   });
   const text = await res.text();
-  return check(res.status, text, url);
+  return check(res.status, text, url, res.headers);
 }
 
-module.exports = { AuthError, HttpError, chromeUserAgent, fetchJsonInSession, bearerFetchJson };
+module.exports = { AuthError, HttpError, parseRetryAfter, chromeUserAgent, fetchJsonInSession, bearerFetchJson };

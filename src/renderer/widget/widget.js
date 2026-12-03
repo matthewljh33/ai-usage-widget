@@ -22,8 +22,10 @@
 
   function views() {
     if (!state) return [];
-    return state.accounts
-      .filter((a) => a.enabled)
+    const enabled = state.accounts.filter((a) => a.enabled);
+    const perService = {};
+    enabled.forEach((a) => { perService[a.service] = (perService[a.service] || 0) + 1; });
+    return enabled
       .map((a) => {
         const s = state.usage[a.id] || { status: 'idle' };
         const u = s.usage || null;
@@ -31,6 +33,9 @@
           id: a.id,
           name: a.providerName,
           label: a.label,
+          // Two accounts of one service look the same in the small layouts; the first
+          // letter of each name tells them apart there.
+          initial: perService[a.service] > 1 && a.label ? Array.from(a.label.trim())[0].toUpperCase() : '',
           logo: a.logo,
           local: a.providerKind === 'local',
           plan: (u && u.plan) || a.plan,
@@ -77,6 +82,11 @@
     return '<span class="pct muted">…</span>';
   }
 
+  // Logo plus, when needed, the name's first letter (small layouts).
+  function mark(v, size) {
+    return logoSvg(v.logo, size) + (v.initial ? '<span class="ini">' + F.esc(v.initial) + '</span>' : '');
+  }
+
   function who(v, size) {
     return logoSvg(v.logo, size) + '<span>' + F.esc(v.name) + '</span>' + (v.label ? '<span class="muted" style="font-weight:400">' + F.esc(v.label) + '</span>' : '');
   }
@@ -94,9 +104,9 @@
       const staleNote = v.stale ? '<span class="sub" style="color:var(--warn)">' + (v.status === 'login' ? '로그인 필요' : '갱신 실패') + '</span>' : '';
       return '<div class="row' + (v.stale ? ' stale' : '') + '">' +
         '<div style="display:flex;flex-direction:column;gap:6px;min-width:0">' +
-          '<div class="who">' + logoSvg(v.logo, 14) + '<span>' + F.esc(v.name) + '</span></div>' +
+          '<div class="who">' + who(v, 14) + '</div>' +
           '<span class="big" style="color:' + (v.five == null ? 'var(--muted)' : F.textColor(v.five)) + '"' + (v.five != null ? ' data-n="' + v.id + ':p5n" data-v="' + v.five + '"' : '') + '>' + F.round(v.five) + '<small>%<span class="left">남음</span></small></span>' +
-          '<span class="sub plan">' + F.esc([v.label, v.plan].filter(Boolean).join(' · ').toUpperCase()) + '</span>' + staleNote +
+          (v.plan ? '<span class="sub plan">' + F.esc(String(v.plan).toUpperCase()) + '</span>' : '') + staleNote +
         '</div>' +
         '<div class="meterbox">' +
           '<div style="display:flex;flex-direction:column;gap:6px"><div class="meterhead"><span>5H</span><span>' + (F.clock(v.fiveReset, now) || '—') + ' 초기화</span></div>' + tickRow(v.five, 20, 'wide', v.id + ':p5') + '</div>' +
@@ -119,8 +129,8 @@
   function barLayout(vs, now) {
     if (!vs.length) return emptyBar();
     const items = vs.map((v) => {
-      if (!v.usage) return '<span class="item">' + logoSvg(v.logo, 15) + statusChip(v) + '</span>';
-      return '<span class="item' + (v.stale ? ' stale' : '') + '" title="' + F.esc(v.name + ' ' + (v.label || '')) + '">' + logoSvg(v.logo, 15) +
+      if (!v.usage) return '<span class="item">' + mark(v, 15) + statusChip(v) + '</span>';
+      return '<span class="item' + (v.stale ? ' stale' : '') + '" title="' + F.esc(v.name + ' ' + (v.label || '')) + '">' + mark(v, 15) +
         '<span class="meters">' + tickRow(v.five, 10, 'ticks', v.id + ':b5') + line(v.week, '68px', '', v.id + ':bw') + '</span>' +
         '<span class="pct">' + pctText(v.five, v.id + ':b5n') + '</span></span>';
     }).join('');
@@ -142,7 +152,7 @@
       return '<span class="tile' + (v.stale ? ' stale' : '') + '" title="' + F.esc(v.name + ' ' + (v.label || '') + ' 남은 한도 5시간 ' + F.round(v.five) + '% · 주간 ' + F.round(v.week) + '%') + '">' +
         '<svg class="frame" width="38" height="38" viewBox="0 0 38 38"><rect x="1" y="1" width="36" height="36" rx="11" fill="#161617"/>' +
           ring(1, 36, 11, v.week, v.id + ':iw') + ring(5, 28, 8, v.five, v.id + ':i5') + '</svg>' +
-        '<span class="logo">' + logoSvg(v.logo, 14) + '</span></span>';
+        '<span class="logo">' + logoSvg(v.logo, 14) + '</span>' + (v.initial ? '<span class="ini badge">' + F.esc(v.initial) + '</span>' : '') + '</span>';
     }).join('');
     return '<div class="pill surface">' + grip() + '<div class="nodrag hit" style="display:flex;gap:8px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + tiles + '</div></div>' +
       (expanded ? panel(vs, now) : '');
@@ -150,7 +160,7 @@
 
   function numbersLayout(vs, now) {
     if (!vs.length) return emptyBar();
-    const items = vs.map((v) => '<span class="n">' + logoSvg(v.logo, 12) + pctText(v.five, v.id + ':n5') + '<span style="color:#5A5A5F">/</span>' + pctText(v.week, v.id + ':nw') + '</span>').join('<span class="nsep"></span>');
+    const items = vs.map((v) => '<span class="n" title="' + F.esc(v.name + ' ' + (v.label || '')) + '">' + mark(v, 12) + pctText(v.five, v.id + ':n5') + '<span style="color:#5A5A5F">/</span>' + pctText(v.week, v.id + ':nw') + '</span>').join('<span class="nsep"></span>');
     return '<div class="numbers surface">' + grip() + '<div class="nodrag hit" style="display:flex;align-items:center;gap:12px;cursor:pointer" role="button" tabindex="0" data-action="toggle">' + items + '</div></div>' +
       (expanded ? panel(vs, now) : '');
   }
@@ -194,7 +204,7 @@
       const five = F.ticks(v.five || 0, 10).map((c) => '<i style="background:' + c + '"></i>').join('');
       const week = F.ticks(v.week || 0, 10).map((c) => '<i style="background:' + c + '"></i>').join('');
       return '<button class="dcol nodrag' + (v.stale ? ' stale' : '') + '" data-action="toggle" title="' + F.esc(v.name + ' ' + (v.label || '') + ' 남은 한도 5시간 ' + F.round(v.five) + '% · 주간 ' + F.round(v.week) + '%') + '">' +
-        logoSvg(v.logo, 14) + '<span class="vt"><span' + gk(v.id + ':d5', v.five) + '>' + five + '</span><span' + gk(v.id + ':dw', v.week) + '>' + week + '</span></span>' +
+        '<span class="dlogo">' + mark(v, 14) + '</span><span class="vt"><span' + gk(v.id + ':d5', v.five) + '>' + five + '</span><span' + gk(v.id + ':dw', v.week) + '>' + week + '</span></span>' +
         (v.usage ? '<span class="vnums"><span>' + pctText(v.five, v.id + ':d5n') + '</span><span>' + pctText(v.week, v.id + ':dwn') + '</span></span>' : statusChip(v)) + '</button>';
     }).join('');
     return '<div class="dock surface">' + grip('dock-grip') + (cols || '<button class="add nodrag" data-action="settings">+</button>') + '</div>' +
