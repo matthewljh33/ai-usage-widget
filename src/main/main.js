@@ -6,7 +6,8 @@ const crypto = require('crypto');
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, session, nativeImage, Notification, shell, dialog, clipboard } = require('electron');
 const { Store, LAYOUTS, SIZES, REFRESH_CHOICES } = require('./store');
 const { UsageManager } = require('./usage');
-const { getProvider, describeProviders } = require('./providers');
+const { getProvider, describeProviders, serviceOf, SERVICES } = require('./providers');
+const { cleanLabel, labelTaken, freeLabel, labelFromEmail, sameLogin } = require('./accounts');
 const { chromeUserAgent } = require('./providers/http');
 const { placeWidget, anchorFromBounds } = require('./placement');
 const log = require('./log');
@@ -44,6 +45,9 @@ let opensUpward = false;
 let opensLeft = false;
 let programmaticMove = false;
 let quitting = false;
+// Accounts added in this run that have not reported their login email yet. Only these are
+// checked for "already added", so older duplicates are never removed behind the user's back.
+const freshAccounts = new Set();
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -75,6 +79,7 @@ function publicState() {
         label: a.label,
         enabled: a.enabled,
         provider: a.provider,
+        service: serviceOf(a.provider),
         providerName: p ? p.name : a.provider,
         providerKind: p ? p.kind : 'web',
         logo: p ? p.logo : 'generic',
@@ -84,6 +89,7 @@ function publicState() {
     }),
     usage: usage ? usage.snapshot() : {},
     providers: describeProviders(),
+    services: SERVICES,
     now: Date.now()
   };
 }
@@ -472,11 +478,35 @@ function applyLoginItem(open) {
   }
 }
 
+/** A message for the user about their accounts: in the settings window, or a Windows notice. */
+function notice(text) {
+  log.info('notice:', text);
+  if (settingsWin && !settingsWin.isDestroyed() && settingsWin.isVisible()) {
+    settingsWin.webContents.send('notice', text);
+  } else if (Notification.isSupported()) {
+    new Notification({ title: APP_NAME, body: text, icon: path.join(ASSETS, 'icon.png') }).show();
+  }
+}
+
+/**
+ * Returns { ok: true, id } or { ok: false, notice, suggestion } when the name is already
+ * used by another account of the same service (the settings window then offers suggestion).
+ */
 function addAccount({ provider, label }) {
   const p = getProvider(provider);
   if (!p) throw new Error('알 수 없는 서비스');
-  const account = { id: crypto.randomUUID(), provider, label: String(label || '').trim().slice(0, 40), enabled: true, meta: {} };
-  store.setAccounts(store.get().accounts.concat(account));
+  const accounts = store.get().accounts;
+  const clean = cleanLabel(label);
+  if (clean && labelTaken(accounts, serviceOf, p.service, clean)) {
+    return { ok: false, notice: `${p.name}에 이미 "${clean}" 이름이 있어요.`, suggestion: freeLabel(accounts, serviceOf, p.service, clean) };
+  }
+  if (p.kind === 'local' && accounts.some((a) => a.provider === provider)) {
+    // A CLI is signed in to one account only, so a second import would be the same account.
+    return { ok: false, notice: '이미 가져온 계정이에요.' };
+  }
+  const account = { id: crypto.randomUUID(), provider, label: clean, enabled: true, meta: {} };
+  store.setAccounts(accounts.concat(account));
+  freshAccounts.add(account.id);
   broadcast();
   log.info('account: added', provider);
   if (p.kind === 'web') {
@@ -493,7 +523,7 @@ function addAccount({ provider, label }) {
       if (st && st.status === 'login') showCliLoginGuide(account, p);
     }).catch((err) => log.warn('account: first refresh', err));
   }
-  return account.id;
+  return { ok: true, id: account.id };
 }
 
 async function removeAccount(id) {
@@ -513,10 +543,20 @@ async function removeAccount(id) {
 }
 
 function updateAccount({ id, label, enabled }) {
-  const accounts = store.get().accounts.map((a) => {
+  const current = store.get().accounts;
+  const target = current.find((a) => a.id === id);
+  if (target && typeof label === 'string') {
+    const clean = cleanLabel(label);
+    const service = serviceOf(target.provider);
+    if (clean && labelTaken(current, serviceOf, service, clean, id)) {
+      const p = getProvider(target.provider);
+      return { ok: false, notice: `${p ? p.name : ''}에 이미 "${clean}" 이름이 있어요.`, suggestion: freeLabel(current, serviceOf, service, clean, id) };
+    }
+  }
+  const accounts = current.map((a) => {
     if (a.id !== id) return a;
     const next = Object.assign({}, a);
-    if (typeof label === 'string') next.label = label.trim().slice(0, 40);
+    if (typeof label === 'string') next.label = cleanLabel(label);
     if (typeof enabled === 'boolean') next.enabled = enabled;
     return next;
   });
@@ -527,6 +567,7 @@ function updateAccount({ id, label, enabled }) {
     else usage.forget(id);
   }
   broadcast();
+  return { ok: true };
 }
 
 function moveAccount({ id, dir }) {
@@ -540,8 +581,28 @@ function moveAccount({ id, dir }) {
 }
 
 function saveMeta(id, meta) {
-  const accounts = store.get().accounts.map((a) => (a.id === id ? Object.assign({}, a, { meta: Object.assign({}, a.meta, meta) }) : a));
-  store.setAccounts(accounts);
+  const all = store.get().accounts;
+  const acc = all.find((a) => a.id === id);
+  if (!acc) return;
+  const service = serviceOf(acc.provider);
+  const email = meta.email;
+  if (email && freshAccounts.has(id)) {
+    freshAccounts.delete(id);
+    const twin = sameLogin(all, serviceOf, service, email, id);
+    if (twin) {
+      // The same login added twice: keep the one that was there first.
+      log.info('account: same login already added, removing the new one');
+      const p = getProvider(acc.provider);
+      removeAccount(id);
+      notice(`이미 추가된 ${p ? p.name : ''} 계정이에요${twin.label ? ` ("${twin.label}")` : ''}. 새로 추가한 항목은 지웠어요.`);
+      return;
+    }
+  }
+  const next = Object.assign({}, acc, { meta: Object.assign({}, acc.meta, meta) });
+  // No name given: use the part of the email before the @, numbered if it is taken.
+  if (!next.label && email) next.label = freeLabel(all, serviceOf, service, labelFromEmail(email), id);
+  store.setAccounts(all.map((a) => (a.id === id ? next : a)));
+  if (next.label !== acc.label) broadcast();
 }
 
 // ---------- tray and notifications ----------

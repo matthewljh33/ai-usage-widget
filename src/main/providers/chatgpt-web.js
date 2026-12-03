@@ -8,6 +8,7 @@ const BASE = 'https://chatgpt.com';
 module.exports = {
   id: 'chatgpt-web',
   name: 'ChatGPT',
+  service: 'chatgpt',
   logo: 'openai',
   kind: 'web',
   description: 'chatgpt.com 계정으로 로그인 (Codex 5시간/주간 한도)',

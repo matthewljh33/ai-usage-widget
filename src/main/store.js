@@ -21,7 +21,8 @@ const DEFAULTS = {
 
 const LAYOUTS = ['bar', 'icons', 'numbers', 'compact', 'card', 'vertical'];
 const SIZES = ['s', 'm', 'l'];
-const REFRESH_CHOICES = [1, 2, 5, 10, 15, 30];
+// No 1- or 2-minute choice: the services start answering 429 when asked that often.
+const REFRESH_CHOICES = [3, 5, 10, 15, 30];
 
 function clone(v) {
   return JSON.parse(JSON.stringify(v));

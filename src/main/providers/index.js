@@ -18,10 +18,24 @@ function getProvider(id) {
   return byId.get(id) || null;
 }
 
+/** Claude, ChatGPT … : what the user picks from. Each has one web login and maybe a CLI import. */
+const SERVICES = [
+  { id: 'claude', name: 'Claude', logo: 'claude' },
+  { id: 'chatgpt', name: 'ChatGPT', logo: 'openai' }
+];
+
+function serviceOf(providerId) {
+  const p = byId.get(providerId);
+  return p ? p.service : providerId;
+}
+
 /** What the settings window shows when adding an account. */
 function describeProviders() {
   return providers.map((p) => ({
     id: p.id,
+    service: p.service,
+    importLabel: p.importLabel || null,
+    minRefreshMinutes: p.minRefreshMinutes || 0,
     name: p.name,
     logo: p.logo,
     kind: p.kind,
@@ -31,4 +45,4 @@ function describeProviders() {
   }));
 }
 
-module.exports = { providers, getProvider, describeProviders };
+module.exports = { providers, getProvider, describeProviders, serviceOf, SERVICES };

@@ -8,6 +8,7 @@ const BASE = 'https://claude.ai';
 module.exports = {
   id: 'claude-web',
   name: 'Claude',
+  service: 'claude',
   logo: 'claude',
   kind: 'web',
   description: 'claude.ai 계정으로 로그인',
@@ -41,6 +42,18 @@ module.exports = {
     const json = await fetchJsonInSession(ses, `${BASE}/api/organizations/${orgId}/usage`);
     const usage = fromClaude(json);
     usage.plan = plan || null;
-    return { usage, meta: { orgId, plan: plan || null } };
+    const meta = { orgId, plan: plan || null };
+    // The login email names the account and spots the same account added twice. Asked once.
+    if (!(account.meta && (account.meta.email || account.meta.emailTried))) {
+      meta.emailTried = true;
+      try {
+        const me = await fetchJsonInSession(ses, `${BASE}/api/account`);
+        const email = me && (me.email_address || me.email);
+        if (email) meta.email = String(email);
+      } catch {
+        // Not needed for the numbers; the account just keeps the name it has.
+      }
+    }
+    return { usage, meta };
   }
 };
