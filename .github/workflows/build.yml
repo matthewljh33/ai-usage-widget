@@ -45,7 +45,9 @@ jobs:
     # One universal app (Apple Silicon + Intel), ad-hoc signed: there is no Apple
     # Developer certificate, so it is not notarized (see docs/mac-install.md).
     needs: test
-    runs-on: macos-latest
+    # Intel runner: GitHub's Apple-silicon Mac runners were cancelling jobs for lack of
+    # capacity. The universal build still contains both CPU types (checked below).
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
